@@ -1,0 +1,3 @@
+lib/tone.js — Tone.js 14.8.49, MIT license (Yotam Mann)
+lib/pitchy.js — pitchy 4.1.0 + fft.js, MIT license
+lib/tailwind.css — Tailwind CSS 3, MIT license, compiled from index.html

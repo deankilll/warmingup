@@ -15,8 +15,8 @@
     console.warn = function(...a){ if (typeof a[0] === 'string' && a[0].includes('cdn.tailwindcss.com should not be used')) return; return w.apply(console, a); };
   })();
 </script>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<link rel="stylesheet" href="lib/tailwind.css">
+<script src="lib/tone.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -134,6 +134,18 @@
   .toggle input:checked::after{right:23px}
   .chip{background:var(--soft);border:1.5px solid var(--card-border);padding:.45rem .8rem;border-radius:999px;font-size:.82rem;font-weight:600;white-space:nowrap;color:var(--text)}
   .chip.on{border-color:var(--good);color:var(--good)}
+  #settingsBtn,#settingsClose,#historyClose{min-height:44px;min-width:44px}
+  #settingsModal .seg button{min-height:44px}
+  .toggle{min-height:44px}
+  .help-btn{position:relative}.help-btn::before{content:'';position:absolute;inset:-11px}
+  .plan-bar{display:flex;align-items:center;gap:.5rem;width:min(88vw,22rem);padding:.3rem .4rem .3rem .9rem;border-radius:calc(var(--radius) - 8px);background:var(--soft);border:1.5px solid var(--card-border);color:var(--text)}
+  .plan-bar .t{flex:1;min-width:0;text-align:center;font-weight:700;font-size:.92rem}
+  .plan-bar .t small{display:block;font-weight:600;color:var(--muted);font-size:.8rem}
+  .plan-bar button{min-width:44px;min-height:44px;border-radius:999px;background:var(--soft-strong);color:var(--text);font-weight:700}
+  .plan-pick{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .plan-pick button{position:relative;min-height:44px;padding:.4rem .5rem;border-radius:12px;background:var(--soft);border:1.5px solid var(--card-border);color:var(--text);font-weight:600;font-size:.85rem}
+  .plan-pick button.on{border-color:var(--primary)}
+  .plan-pick button b{position:absolute;top:-7px;inset-inline-start:-6px;min-width:22px;height:22px;border-radius:999px;background:var(--primary);color:var(--on-primary);font-size:.75rem;display:grid;place-items:center}
   .voice-chip{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;padding:.8rem 1rem;border-radius:calc(var(--radius) - 10px);
     background:var(--soft);border:2px solid var(--card-border);cursor:pointer;transition:.2s;color:var(--text)}
   .voice-chip:hover{border-color:var(--primary);transform:translateY(-2px)}
@@ -188,6 +200,29 @@
   @media (max-height:640px){ .big-start{width:min(58vw,210px);height:min(58vw,210px)} body:not(.in-workout) .logo-badge{display:none} }
   .history-btn{background:var(--soft);border:1.5px solid var(--card-border);color:var(--text);font-weight:700;padding:.6rem 1.2rem;border-radius:999px;cursor:pointer;transition:.2s}
   .history-btn:hover{border-color:var(--primary);transform:translateY(-2px)}
+  /* v1.0.19 */
+  .home-row{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}
+  .home-row .history-btn{min-height:44px}
+  .quick-btn{border-color:var(--primary)}
+  .trace-svg{position:absolute;left:0;top:0;height:100%;pointer-events:none}
+  .trace-svg path{fill:none;stroke:var(--text);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+  .hold-bar{position:absolute;height:10px;border-radius:999px;transform:translateY(-50%);background:var(--primary);opacity:.3;pointer-events:none}
+  .hist-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}
+  .bias-line{margin-bottom:1rem;padding:.6rem .8rem;border-radius:14px;background:var(--soft-strong);font-weight:700}
+  .bias-line small{display:block;font-weight:600;color:var(--muted);font-size:.78rem;margin-top:.15rem}
+  .range-btn{min-height:44px;padding:.5rem 1rem;border-radius:999px;background:var(--soft);border:1.5px solid var(--card-border);color:var(--text);font-weight:700;cursor:pointer}
+  .range-btn:hover{border-color:var(--primary)}
+  .range-live{padding:1rem .5rem;border-radius:18px;background:var(--soft-strong)}
+  .range-live .big{font-family:'Fredoka','Rubik',sans-serif;font-size:3.2rem;font-weight:700;line-height:1.1;color:var(--primary)}
+  .range-got{display:flex;justify-content:center;gap:.5rem;margin-top:.7rem;flex-wrap:wrap}
+  .range-got span{padding:.3rem .8rem;border-radius:999px;background:var(--soft);border:1.5px solid var(--card-border);font-weight:700;font-size:.9rem}
+  .range-pick{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+  .range-pick button{min-height:64px;border-radius:16px;background:var(--soft);border:2px solid var(--card-border);color:var(--text);font-weight:800;font-size:1.05rem;cursor:pointer}
+  .range-pick button small{display:block;font-weight:600;color:var(--muted);font-size:.78rem}
+  .range-pick button:hover,.range-pick button.best{border-color:var(--primary)}
+  .range-pick button.best{background:var(--soft-strong);box-shadow:0 0 0 2px var(--primary) inset}
+  .btn-main:disabled{opacity:.45;cursor:default}
+  .range-pick button.best{border-color:var(--primary);box-shadow:var(--glow)}
   /* ---- bottom sheet ---- */
   .sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;flex-direction:column;height:100vh;height:100dvh;
     background:var(--card);border:1.5px solid var(--card-border);border-bottom:0;border-radius:26px 26px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.35);
@@ -388,7 +423,7 @@
       <span id="micBadge" class="chip">🎙️ מיקרופון כבוי</span>
       <button id="settingsBtn" class="chip" style="cursor:pointer">⚙️ הגדרות</button>
     </div>
-    <div id="homeVoice" class="voice-tag mt-1" dir="ltr"></div>
+    <div id="homeVoice" class="voice-tag mt-1"></div>
   </header>
 
   <!-- ===== HOME: one big round button while there is no exercise ===== -->
@@ -397,7 +432,11 @@
       <button id="bigStart" class="big-start" aria-label="התחל חימום קולי">
         <span class="big-txt">התחל<br>חימום קולי</span>
       </button>
-      <button id="historyBtn" class="history-btn">📊 סיכום הסבבים</button>
+      <div class="home-row">
+        <button id="quickBtn" class="history-btn quick-btn">⚡ חימום מהיר</button>
+        <button id="historyBtn" class="history-btn">📊 סיכום הסבבים</button>
+      </div>
+      <div id="planBar" class="plan-bar" style="display:none"></div>
     </div>
   </section>
 
@@ -527,7 +566,7 @@
       <h2 class="font-display text-2xl font-bold text-center">📊 סיכום הסבבים</h2>
       <button id="historyClose" class="chip absolute top-0 left-0" style="cursor:pointer">✕</button>
     </div>
-    <div id="historyStats" class="grid grid-cols-3 gap-2 mb-4"></div>
+    <div id="historyStats" class="hist-stats mb-4"></div>
     <div id="historyChart" class="hist-chart mb-4" dir="ltr"></div>
     <div id="historyList" class="space-y-2"></div>
     <button id="historyClear" class="text-xs text-muted w-full mt-4" style="padding:.5rem">🗑️ ניקוי ההיסטוריה</button>
@@ -550,7 +589,7 @@
         <div id="girlsGrid" class="grid grid-cols-1 gap-2"></div>
       </div>
     </div>
-    <p class="text-xs text-muted text-center">לא בטוחים? רוב הגברים מתחילים ב-<b dir="ltr">Baritone</b> ורוב הנשים ב-<b dir="ltr">Mezzo-Soprano</b>.</p>
+    <div class="text-center mt-3"><button class="range-btn range-open">🎤 לא בטוחים? בדיקת טווח</button></div>
   </div>
 </div>
 
@@ -563,11 +602,12 @@
     </div>
     <div class="set-row">
       <div class="set-label">סוג קול</div>
-      <button id="voiceDdBtn" class="dd-btn"><span id="voiceDdName" class="font-display font-bold" dir="ltr"></span><span id="voiceDdArrow">▾</span></button>
+      <button id="voiceDdBtn" class="dd-btn"><span id="voiceDdName" class="font-display font-bold"></span><span id="voiceDdArrow">▾</span></button>
       <div id="voiceDd" class="dd-panel">
         <div class="dd-group">👦 בנים</div><div id="ddBoys" class="grid grid-cols-2 gap-2"></div>
         <div class="dd-group">👧 בנות</div><div id="ddGirls" class="grid grid-cols-2 gap-2"></div>
       </div>
+      <div class="text-center"><button class="range-btn range-open">🎤 בדיקת טווח</button></div>
     </div>
     <div class="set-row">
       <div class="set-label">עיצוב</div>
@@ -601,6 +641,12 @@
       <label class="toggle"><input type="checkbox" id="octToggle"><span>קבל את התו בכל אוקטבה</span></label>
       <label class="toggle"><input type="checkbox" id="notesToggle"><span>הצג שמות תווים וסולם</span></label>
     </div>
+    <div class="set-row">
+      <div class="set-label">חימום לתלמיד</div>
+      <div id="planPick" class="plan-pick"></div>
+      <div id="planInfo" class="text-xs text-muted text-center"></div>
+      <button id="planShare" class="btn-main w-full" style="min-height:44px">שליחת קישור</button>
+    </div>
     <div id="a2hsRow" style="display:none"><button id="a2hsSetBtn"></button><span id="a2hsSetArrow"></span><div id="a2hsSetSteps"></div></div>
     <div class="pt-4 text-center text-xs text-muted space-y-1">
       <div>פותח על ידי דין קילשטיין וגל בלאו</div>
@@ -632,40 +678,77 @@
 <div id="finalModal" class="modal">
   <div class="card p-6 w-full max-w-md text-center max-h-[92vh] overflow-y-auto">
     <div class="text-6xl mb-2">🏆</div>
-    <h2 class="font-display text-3xl font-bold mb-1">החימום הושלם!</h2>
+    <h2 id="finalTitle" class="font-display text-3xl font-bold mb-1">החימום הושלם!</h2>
     <p id="finalText" class="text-muted mb-5"></p>
     <div id="finalStats" class="grid grid-cols-2 gap-3 mb-4"></div>
+    <div id="finalBias" class="bias-line" style="display:none"></div>
     <div id="missWrap" class="mb-6"></div>
     <div class="grid grid-cols-2 gap-3">
+      <button id="planNextBtn" class="btn-main col-span-2" style="display:none"></button>
       <button id="againBtn" class="btn-main">🔁 שוב מההתחלה</button>
       <button id="finalClose" class="btn-soft">סגירה</button>
     </div>
   </div>
 </div>
 
+<!-- RANGE TEST (v1.0.19) -->
+<div id="rangeModal" class="modal">
+  <div class="card p-5 w-full max-w-sm text-center max-h-[92vh] overflow-y-auto">
+    <div class="relative mb-3">
+      <h2 class="font-display text-2xl font-bold text-center">🎤 בדיקת טווח</h2>
+      <button id="rangeClose" class="chip absolute top-0 left-0" style="cursor:pointer" aria-label="סגירה">✕</button>
+    </div>
+    <div id="rangeBody"></div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script type="module">
-const VERSION = '1.0.17';
+const VERSION = '1.0.19';
 
 /* ================= DATA ================= */
 const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const REL_NAMES  = ['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7'];
-const midiName = m => NOTE_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
-const pcName = m => NOTE_NAMES[((m % 12) + 12) % 12];
+/* v1.0.18: note names follow the current key (circle of fifths): sharps in sharp keys, flats in flat keys,
+   and scale notes get their own letter (E# in F# major, Cb in Eb minor). */
+const FLAT_NAMES = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const MAJ_TONIC = ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const MIN_TONIC = ['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
+const LETTER_PC = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function keySpell(rootPc, mode){
+  const tonic = (mode === 'minor' ? MIN_TONIC : MAJ_TONIC)[rootPc];
+  const sc = SCALES[mode === 'minor' ? 'minor' : 'major'], L = 'CDEFGAB', li = L.indexOf(tonic[0]);
+  const flat = tonic.includes('b') || (tonic.length === 1 && mode === 'minor' && !['A','E','B'].includes(tonic)) || (mode !== 'minor' && tonic === 'F');
+  const map = (flat ? FLAT_NAMES : NOTE_NAMES).slice();
+  sc.forEach((st, d) => {
+    const pc = (rootPc + st) % 12, letter = L[(li + d) % 7];
+    let acc = ((pc - LETTER_PC[letter]) % 12 + 12) % 12; if (acc > 6) acc -= 12;
+    map[pc] = letter + (acc > 0 ? '#'.repeat(acc) : 'b'.repeat(-acc));
+  });
+  return map;
+}
+function spellOf(m){
+  const pc = ((m % 12) + 12) % 12;
+  const map = S.root == null ? NOTE_NAMES : keySpell(((S.root % 12) + 12) % 12, S.mode);
+  const name = map[pc], acc = (name.match(/#/g) || []).length - (name.match(/b/g) || []).length;
+  return { name, oct: Math.floor((m - acc - LETTER_PC[name[0]]) / 12) - 1 };
+}
+const midiName = m => { const s = spellOf(m); return s.name + s.oct; };
+const pcName = m => spellOf(m).name;
 const midiFreq = m => 440 * Math.pow(2, (m - 69) / 12);
 const freqMidi = f => 69 + 12 * Math.log2(f / 440);
 const PIANO_LOW = 40, PIANO_HIGH = 84; // E2 – C6
 const LAG = 300;                       // ms: singer reaction time after each note
 
 const VOICES = [
-  { id:'soprano',      name:'Soprano',          low:60, high:84, group:'girls' }, // C4–C6
-  { id:'mezzo',        name:'Mezzo-Soprano',    low:57, high:81, group:'girls' }, // A3–A5
-  { id:'alto',         name:'Contralto / Alto', low:53, high:77, group:'girls' }, // F3–F5
-  { id:'countertenor', name:'Countertenor',     low:52, high:76, group:'boys'  }, // E3–E5
-  { id:'tenor',        name:'Tenor',            low:48, high:72, group:'boys'  }, // C3–C5
-  { id:'baritone',     name:'Baritone',         low:45, high:69, group:'boys'  }, // A2–A4
-  { id:'bass',         name:'Bass',             low:40, high:64, group:'boys'  }, // E2–E4
+  { id:'soprano',      name:'סופרן',            low:60, high:84, group:'girls' }, // C4–C6
+  { id:'mezzo',        name:'מצו-סופרן',        low:57, high:81, group:'girls' }, // A3–A5
+  { id:'alto',         name:'אלט',              low:53, high:77, group:'girls' }, // F3–F5
+  { id:'countertenor', name:'קאונטר-טנור',      low:52, high:76, group:'boys'  }, // E3–E5
+  { id:'tenor',        name:'טנור',             low:48, high:72, group:'boys'  }, // C3–C5
+  { id:'baritone',     name:'בריטון',           low:45, high:69, group:'boys'  }, // A2–A4
+  { id:'bass',         name:'בס',               low:40, high:64, group:'boys'  }, // E2–E4
 ];
 // 7-note scales; degree d → semitones (degree 8 = octave, 10 = 3rd an octave up, …)
 const SCALES = { major:[0,2,4,5,7,9,11], minor:[0,2,3,5,7,8,10] };
@@ -676,6 +759,7 @@ for (let top = 1; top <= 8; top++){ const up = []; for (let d = 1; d <= top; d++
 
 /* timing: notes in beats. 'quarters' = quarter notes, last one held 1.5 beats */
 const PATTERNS = [
+  { id:'hold',    label:'צליל ארוך',     seq:'1 ━━━━━━', groups:[[1]], durs:[8] },   // v1.0.19: sustain one steady note
   { id:'five',    label:'סולם 5 תווים',  seq:'1-2-3-4-5-4-3-2-1', groups:[[1,2,3,4,5,4,3,2,1]], timing:'quarters' },
   { id:'arp',     label:'ארפג׳ו',         seq:'1-3-5-8-5-3-1',     groups:[[1,3,5,8,5,3,1]], timing:'quarters' },
   { id:'arp2',    label:'ארפג׳ו כפול',    seq:'1-3-5-1-3-5 ⬆ 4-2-7-5-4-2-1 ⬇',
@@ -711,6 +795,7 @@ const S = {
   boost: store.get('wu-boost', null),
   running:false, paused:false, counting:false, pauseAt:0, runId:0, roundIdx:0, totalRounds:0, root:null,
   notes:[], open:[], current:-1, viewGroup:0, results:[], phase:'idle', yMap:null, roundsWanted:null,
+  midStart:false, liveMidi:null, trace:'', traceGap:true, traceT:0,
 };
 const $ = s => document.querySelector(s);
 const beatMs = () => 60000 / S.bpm;
@@ -753,12 +838,12 @@ function applyTheme(t){
 
 /* ================= WELCOME + SETTINGS ================= */
 function renderModals(){
-  const btn = v => `<button class="voice-btn" data-id="${v.id}" dir="ltr">${v.name}</button>`;
+  const btn = v => `<button class="voice-btn" data-id="${v.id}">${v.name}</button>`;
   $('#boysGrid').innerHTML  = VOICES.filter(v => v.group === 'boys').map(btn).join('');
   $('#girlsGrid').innerHTML = VOICES.filter(v => v.group === 'girls').map(btn).join('');
   document.querySelectorAll('#welcomeModal .voice-btn').forEach(b => b.onclick = () => chooseVoice(b.dataset.id));
 
-  const item = v => `<button class="dd-item" data-id="${v.id}" dir="ltr">${v.name}</button>`;
+  const item = v => `<button class="dd-item" data-id="${v.id}">${v.name}</button>`;
   $('#ddBoys').innerHTML  = VOICES.filter(v=>v.group==='boys').map(item).join('');
   $('#ddGirls').innerHTML = VOICES.filter(v=>v.group==='girls').map(item).join('');
   document.querySelectorAll('.dd-item').forEach(b => b.onclick = () => { chooseVoice(b.dataset.id); toggleVoiceDd(false); });
@@ -781,7 +866,7 @@ function toggleVoiceDd(force){
   $('#voiceDdArrow').textContent = open ? '▴' : '▾';
 }
 function openWelcome(){ syncSettings(); $('#welcomeModal').classList.add('open'); }
-function openSettings(){ if (!S.voice) return openWelcome(); syncSettings(); $('#tolHelp').classList.remove('open'); toggleVoiceDd(false); $('#settingsModal').classList.add('open'); }
+function openSettings(){ if (!S.voice) return openWelcome(); syncSettings(); $('#tolHelp').classList.remove('open'); toggleVoiceDd(false); renderPlanPick(); $('#settingsModal').classList.add('open'); }
 function syncSettings(){
   document.querySelectorAll('#welcomeModal .voice-btn').forEach(b => b.classList.toggle('active', !!S.voice && b.dataset.id === S.voice.id));
   $('#voiceDdName').textContent = S.voice ? S.voice.name : '—';
@@ -828,7 +913,7 @@ function renderControls(){
   });
   document.querySelectorAll('#tempoSeg button').forEach(b => b.onclick = () => { S.bpm = +b.dataset.bpm; syncControls(); });
   $('#bigStart').onclick = () => { if (!S.voice) return openWelcome(); toggleSheet(false); startPressed(); };
-  $('#historyBtn').onclick = openHistory;
+  $('#historyBtn').onclick = openHistory; renderStreakBtn();
   $('#historyClose').onclick = () => $('#historyModal').classList.remove('open');
   $('#historyModal').onclick = e => { if (e.target.id === 'historyModal') $('#historyModal').classList.remove('open'); };
   $('#historyClear').onclick = () => {
@@ -854,7 +939,8 @@ function renderControls(){
   $('#settingsBtn').onclick = openSettings;
   $('#roundTotalBtn').onclick = e => { e.stopPropagation(); toggleRoundsMenu(); };
   document.addEventListener('click', e => { if (!e.target.closest('#roundsMenu')) $('#roundsMenu').classList.remove('open'); });
-  $('#finalClose').onclick = () => { $('#finalModal').classList.remove('open'); resetExercise(); showView('home'); };
+  const clearEndedPlan = () => { if (S._planEnded){ S._planEnded = false; if (!PLAN){ S.roundsWanted = null; S.midStart = false; } } };
+  $('#finalClose').onclick = () => { $('#finalModal').classList.remove('open'); clearEndedPlan(); resetExercise(); showView('home'); };
   $('#againBtn').onclick = async () => { $('#finalModal').classList.remove('open'); resetExercise(); await startPressed(); };
   document.addEventListener('keydown', e => {
     if (e.code !== 'Space' || ['INPUT','BUTTON','SELECT'].includes(document.activeElement.tagName)) return;
@@ -959,7 +1045,7 @@ let micCtx = null, analyser = null, buf = null, pitchHist = [];
 let pitchyDetect = null;
 async function loadPitchLib(){
   try {
-    const m = await import('https://esm.sh/pitchy@4.1.0');
+    let m; try { m = await import('./lib/pitchy.js'); } catch(e){ m = await import('https://esm.sh/pitchy@4.1.0'); }
     const det = m.PitchDetector.forFloat32Array(2048);
     pitchyDetect = (b, sr) => { const [p, c] = det.findPitch(b, sr); return c > 0.8 ? p : -1; };
   } catch(e){ /* YIN only */ }
@@ -1044,6 +1130,7 @@ function loop(){
       if (pitchHist.length >= 2) midi = median(pitchHist);
     } else if (pitchHist.length) pitchHist.shift();
   }
+  S.liveMidi = midi;
   if (midi == null){ $('#sungNote').textContent = '—'; $('#sungHz').textContent = S.showNotes ? '— Hz' : ''; }
   else if (S.showNotes || S.root == null){
     $('#sungNote').textContent = S.showNotes ? midiName(Math.round(midi)) : '♪';
@@ -1062,7 +1149,8 @@ function loop(){
       if (now > n.end + LAG){ finalizeNote(i); continue; }
       if (now < n.start + 50) continue;
       const c = centsTo(midi, n.midi);
-      if (c != null){ n.st.vf++; n.st.sum += c; n.st.abs += Math.abs(c); if (Math.abs(c) <= S.tol) n.st.inMs += dt; }
+      if (c != null){ n.st.vf++; n.st.sum += c; n.st.abs += Math.abs(c); if (Math.abs(c) <= S.tol) n.st.inMs += dt;
+        if (now <= n.end && Math.abs(c) <= 60){ n.st.bs += c; n.st.bn++; } }   // v1.0.19 tendency: inside the note only, near misses only
     }
   }
 
@@ -1075,6 +1163,7 @@ function loop(){
       el.classList.toggle('live-good', cents != null && Math.abs(cents) <= S.tol);
       el.classList.toggle('live-bad',  cents != null && Math.abs(cents) > S.tol);
     }
+    addTrace(now, cents == null ? null : cur.midi + cents / 100);
     const dot = $('#voiceDot');
     if (cents != null && S.yMap){
       dot.style.top = Math.max(4, Math.min(96, S.yMap(cur.midi + cents / 100))) + '%';
@@ -1082,6 +1171,7 @@ function loop(){
       dot.style.opacity = 1;
     } else dot.style.opacity = 0;
   } else {
+    if (!S.traceGap) S.traceGap = true;
     $('#voiceDot').style.opacity = 0;
     if (midi != null) cents = (midi - Math.round(midi)) * 100;
   }
@@ -1101,7 +1191,9 @@ const maxOffset = () => Math.max(...patternObj().groups.flat().map(degSemi));
 const maxRounds = () => S.voice ? Math.max(1, S.voice.high - maxOffset() - S.voice.low + 1) : 0;
 const totalRounds = () => S.roundsWanted ? Math.min(S.roundsWanted, maxRounds()) : maxRounds();
 // root of round i: up from the bottom of the range, or down from the top for "descend" patterns
-const rootOf = i => patternObj().descend ? (S.voice.high - maxOffset() - i) : (S.voice.low + i);
+// v1.0.19: "mid" start (quick warm-up) centres the chosen rounds in the middle of the range
+const startShift = () => S.midStart ? Math.max(0, Math.floor((maxRounds() - totalRounds()) / 2)) : 0;
+const rootOf = i => patternObj().descend ? (S.voice.high - maxOffset() - startShift() - i) : (S.voice.low + startShift() + i);
 const keyName = root => `${pcName(root)} ${S.mode === 'major' ? 'Major' : 'Minor'}`;
 
 function sleep(ms, id){
@@ -1155,12 +1247,12 @@ function buildRound(root){
         dur = j === g.length - 1 ? 1.5 : 1;
       }
       S.notes.push({ deg:d, label: pat.labels ? pat.labels[k] : d, midi: root + degSemi(d), grp:gi, j, glen:g.length,
-        dur, rest, x:0, start:0, end:0, st:{ inMs:0, abs:0, sum:0, vf:0, result:null } });
+        dur, rest, x:0, start:0, end:0, st:{ inMs:0, abs:0, sum:0, vf:0, bs:0, bn:0, result:null } });
       k++;
     });
   });
   let beat = 0; S.notes.forEach(n => { n.beatStart = beat; beat += n.dur + (n.rest || 0); }); S.totalBeats = beat;
-  S.scrollPos = 0; S.lastIdx = -1;
+  S.scrollPos = 0; S.lastIdx = -1; S.trace = ''; S.traceGap = true;
   // the highest note of every group sits in the centre; the rest spread out evenly on both sides (pyramid)
   for (let g = 0; g < pat.groups.length; g++){
     const notes = S.notes.filter(n => n.grp === g);
@@ -1175,6 +1267,16 @@ function buildRound(root){
   S.yMap = m => 90 - ((m - lo) / (hi - lo)) * 68;
 }
 const PPB = 74;                    // pixels per beat in the running-tab view
+/* v1.0.19: the line of the singer's voice is drawn on the tab, behind the bubbles (like a pitch monitor) */
+function addTrace(now, m){
+  if (m == null || !S.yMap){ S.traceGap = true; return; }
+  if (now - S.traceT < 35) return;
+  S.traceT = now;
+  const y = Math.max(2, Math.min(98, S.yMap(m)));
+  S.trace += (S.traceGap ? 'M' : 'L') + (S.scrollPos * PPB).toFixed(1) + ',' + y.toFixed(1);
+  S.traceGap = false;
+  const el = document.getElementById('tracePath'); if (el) el.setAttribute('d', S.trace);
+}
 const isScroll = () => true;      // every exercise uses the running-tab view
 function renderScrollRound(){
   const w = $('#track').clientWidth || 360;
@@ -1187,6 +1289,8 @@ function renderScrollRound(){
   $('#bubbles').innerHTML = `<div id="scroller" style="position:absolute;top:0;bottom:0;left:0;width:${total}px;will-change:transform;transform:translateX(${S.headPx - S.scrollPos * PPB}px)">
       ${bars}
       <svg viewBox="0 0 ${total} 100" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:${total}px;height:100%"><polyline points="${pts}" fill="none" stroke="var(--primary)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" opacity=".55" vector-effect="non-scaling-stroke"/></svg>
+      ${S.notes.filter(n => n.dur >= 1.5).map(n => `<div class="hold-bar" style="left:${n.beatStart * PPB}px;width:${Math.round(n.dur * PPB - 8)}px;top:${S.yMap(n.midi)}%"></div>`).join('')}
+      <svg class="trace-svg" viewBox="0 0 ${total} 100" preserveAspectRatio="none" style="width:${total}px"><path id="tracePath" d="${S.trace}" vector-effect="non-scaling-stroke"/></svg>
       ${S.notes.map((n, i) => {
         const res = n.st.result ? ' ' + n.st.result : '';
         const main = S.showNotes ? midiName(n.midi) : n.label;
@@ -1248,10 +1352,11 @@ function updatePlayhead(){
 function setStatus(phase){
   S.phase = phase;
   const map = { idle:'', ready:'', count:'⏱️ מתכוננים…', demo:'🎧 הדגמה — הקשיבו לתרגיל',
-    chord:'🎹 אקורד רפרנס — הקשיבו', sing:'🎤 שירו עכשיו!', summary: patternObj().descend ? '✨ יורדים חצי טון…' : '✨ עולים חצי טון…', paused:'', done:'🏆 סיימתם את כל הטווח!' };
+    chord:'🎹 אקורד רפרנס — הקשיבו', sing:'🎤 שירו עכשיו!', summary: patternObj().descend ? '✨ יורדים חצי טון…' : '✨ עולים חצי טון…', paused:'', done: S.voice && S.results.length < maxRounds() ? '🏆 סיימתם!' : '🏆 סיימתם את כל הטווח!' };
   const show = (S.paused && S.running && !S.counting) ? 'paused' : phase;
   const el = $('#statusPill');
-  el.textContent = map[show];
+  const syl = (show === 'sing' || show === 'demo') ? planSyllable() : '';
+  el.textContent = map[show] + (syl ? ` · ${syl}` : '');
   el.className = 'status-pill ' + show;
 }
 function renderProgress(){
@@ -1320,7 +1425,8 @@ function summarizeRound(){
   const vf = scored.reduce((a,n)=>a+n.st.vf,0), abs = scored.reduce((a,n)=>a+n.st.abs,0);
   const misses = scored.filter(n => n.st.result === 'miss')
     .map(n => ({ key, note: midiName(n.midi), label: n.label, dev: n.st.vf ? n.st.sum / n.st.vf : null }));
-  return { key, hits, total:scored.length, pct:Math.round(hits/scored.length*100), avgCents: vf ? Math.round(abs/vf) : '—', misses };
+  const bs = scored.reduce((a,n)=>a+n.st.bs,0), bn = scored.reduce((a,n)=>a+n.st.bn,0);
+  return { key, hits, total:scored.length, pct:Math.round(hits/scored.length*100), avgCents: vf ? Math.round(abs/vf) : '—', misses, bs, bn };
 }
 
 // plays the round's notes in rhythm; when `sing` is true they are scored
@@ -1410,6 +1516,21 @@ function saveSession(){
     hits: scored.reduce((a, r) => a + r.hits, 0), notes: scored.reduce((a, r) => a + r.total, 0) };
   let h = []; try { h = JSON.parse(store.get('wu-history', '[]')) || []; } catch(e){}
   h.unshift(entry); store.set('wu-history', JSON.stringify(h.slice(0, 150)));
+  renderStreakBtn();
+}
+/* v1.0.19: days in a row with at least one warm-up (counts if the last one was today or yesterday) */
+function computeStreak(h, now = Date.now()){
+  const dayKey = t => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  const days = new Set(h.map(x => dayKey(x.t)));
+  const d = new Date(now); d.setHours(12, 0, 0, 0);
+  if (!days.has(dayKey(d))){ d.setDate(d.getDate() - 1); if (!days.has(dayKey(d))) return 0; }
+  let n = 0; while (days.has(dayKey(d))){ n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function readHistory(){ let h = []; try { h = JSON.parse(store.get('wu-history', '[]')) || []; } catch(e){} return h; }
+function renderStreakBtn(){
+  const n = computeStreak(readHistory());
+  $('#historyBtn').textContent = n >= 2 ? `📊 סיכום הסבבים · 🔥${n}` : '📊 סיכום הסבבים';
 }
 function renderHistory(){
   let h = []; try { h = JSON.parse(store.get('wu-history', '[]')) || []; } catch(e){}
@@ -1417,7 +1538,7 @@ function renderHistory(){
   const scored = h.filter(x => x.pct != null);
   const avg = scored.length ? Math.round(scored.reduce((a, x) => a + x.pct, 0) / scored.length) : null;
   const stat = (v, l) => `<div class="mini-box !min-w-0" style="padding:.6rem .3rem"><div class="font-display text-2xl font-bold text-primary" dir="ltr">${v}</div><div class="text-xs text-muted">${l}</div></div>`;
-  $('#historyStats').innerHTML = stat(h.length, 'אימונים') + stat(avg == null ? '—' : avg + '%', 'דיוק ממוצע') + stat(h.reduce((a, x) => a + x.rounds, 0), 'סבבים');
+  $('#historyStats').innerHTML = stat(h.length, 'אימונים') + stat(avg == null ? '—' : avg + '%', 'דיוק ממוצע') + stat(h.reduce((a, x) => a + x.rounds, 0), 'סבבים') + stat('🔥' + computeStreak(h), 'ימים ברצף');
   const last = scored.slice(0, 20).reverse();
   $('#historyChart').style.display = last.length > 1 ? '' : 'none';
   $('#historyChart').innerHTML = last.map(x => `<i style="height:${Math.max(6, x.pct)}%;background:${col(x.pct)}" title="${x.pct}%"></i>`).join('');
@@ -1425,10 +1546,165 @@ function renderHistory(){
   $('#historyList').innerHTML = !h.length ? `<div class="text-center text-muted py-5">עדיין אין אימונים. לחצו "התחל חימום קולי" 🎤</div>`
     : h.map(x => `<div class="hist-row"><div class="hist-pct" style="color:${col(x.pct)}">${x.pct == null ? '—' : x.pct + '%'}</div>
         <div class="flex-1 min-w-0"><div class="font-bold text-sm">${x.pattern} <span class="text-muted font-semibold" dir="ltr">· ${x.mode === 'major' ? 'Major' : 'Minor'}</span></div>
-        <div class="text-xs text-muted"><span dir="ltr">${x.voice}</span> · ${x.rounds}/${x.total} סבבים${x.notes ? ` · ${x.hits}/${x.notes} תווים` : ''}</div>
+        <div class="text-xs text-muted"><span>${x.voice}</span> · ${x.rounds}/${x.total} סבבים${x.notes ? ` · ${x.hits}/${x.notes} תווים` : ''}</div>
         <div class="text-xs text-muted" style="opacity:.75">${fmt(x.t)}</div></div></div>`).join('');
 }
 function openHistory(){ renderHistory(); $('#historyModal').classList.add('open'); }
+/* ================= STUDENT PLAN (v1.0.18) =================
+   The teacher picks exercises in order; the link carries them with the current scale and tempo.
+   The student's app shows the plan on the home screen and offers the next exercise when one ends. */
+let planDraft = [];
+let PLAN = null; try { PLAN = JSON.parse(store.get('wu-plan', 'null')); } catch(e){}
+const planB64 = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const planUn = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
+const patLabel = id => (PATTERNS.find(p => p.id === id) || {}).label || '';
+function renderPlanPick(){
+  $('#planPick').innerHTML = PATTERNS.map(p => { const i = planDraft.indexOf(p.id);
+    return `<button data-id="${p.id}" class="${i >= 0 ? 'on' : ''}">${i >= 0 ? `<b>${i + 1}</b>` : ''}${p.label}</button>`; }).join('');
+  document.querySelectorAll('#planPick button').forEach(b => b.onclick = () => {
+    const i = planDraft.indexOf(b.dataset.id); if (i >= 0) planDraft.splice(i, 1); else planDraft.push(b.dataset.id); renderPlanPick(); });
+  $('#planInfo').textContent = planDraft.length ? `${planDraft.length} תרגילים · ${S.mode === 'major' ? 'Major' : 'Minor'} · ${S.bpm} BPM${S.roundsWanted ? ` · ${S.roundsWanted} סבבים` : ''}` : 'בחרו תרגילים לפי הסדר';
+  $('#planShare').disabled = !planDraft.length; $('#planShare').style.opacity = planDraft.length ? '' : '.5';
+}
+async function sharePlan(){
+  if (!planDraft.length) return;
+  const o = { p: planDraft, m: S.mode, b: S.bpm }; if (S.roundsWanted) o.r = S.roundsWanted;   // v1.0.19: the link also keeps the number of rounds
+  const url = location.href.split('#')[0] + '#w=' + planB64(o);
+  const text = `חימום קולי לתרגול: ${planDraft.map(patLabel).join(' ← ')}`;
+  try { if (navigator.share){ await navigator.share({ title:'WarmingUp', text, url }); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + '\n' + url); toast('📋 הקישור הועתק'); return; } catch(e){}
+  prompt('', url);
+}
+function readPlanHash(){
+  if (!/^#w=/.test(location.hash)) return;
+  try {
+    const d = planUn(location.hash.slice(3));
+    const p = (Array.isArray(d.p) ? d.p : []).filter(id => PATTERNS.some(x => x.id === id)).slice(0, 12);
+    if (p.length){ PLAN = { p, m: d.m === 'minor' ? 'minor' : 'major', b: [90,120,140].includes(+d.b) ? +d.b : 90, i: 0 };
+      if (+d.r >= 1 && +d.r <= 40) PLAN.r = Math.round(+d.r);
+      store.set('wu-plan', JSON.stringify(PLAN)); toast('🎯 התקבל חימום חדש'); }
+  } catch(e){}
+  try { history.replaceState(null, '', location.pathname + location.search); } catch(e){}
+}
+function applyPlanStep(){
+  if (!PLAN) return;
+  S.mode = PLAN.m; S.bpm = PLAN.b;
+  if (PLAN.r) S.roundsWanted = PLAN.r;
+  S.midStart = PLAN.s === 'mid';
+  selectPattern(PLAN.p[PLAN.i]); syncControls();
+}
+function endPlan(){
+  if (PLAN && (PLAN.r || PLAN.s)){ S.roundsWanted = null; S.midStart = false; }
+  PLAN = null; store.set('wu-plan', 'null'); renderPlanBar();
+  if (!S.running){ syncControls(); if (S.voice) renderIdlePreview(); }
+}
+/* ================= RANGE TEST (v1.0.19) =================
+   Sing your lowest comfortable note, then your highest. A note counts once it is held steady for 0.4 s.
+   The result suggests the closest voice type in each group (boys / girls). */
+const RT = { step:'intro', low:null, high:null, cand:null, since:0, raf:0 };
+const plainName = m => NOTE_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+function voiceScore(v, lo, hi){
+  const overlap = Math.max(0, Math.min(hi, v.high) - Math.max(lo, v.low));
+  const outside = Math.max(0, lo - v.low) + Math.max(0, v.high - hi);
+  return overlap - 2 * outside - Math.abs((v.low + v.high) / 2 - (lo + hi) / 2) / 100;
+}
+function suggestVoices(lo, hi){
+  const best = g => VOICES.filter(v => v.group === g).reduce((a, v) => voiceScore(v, lo, hi) > voiceScore(a, lo, hi) ? v : a);
+  const boys = best('boys'), girls = best('girls');
+  return { boys, girls, top: voiceScore(boys, lo, hi) >= voiceScore(girls, lo, hi) ? boys : girls };
+}
+function openRange(){
+  if (S.running){ toast('⏸ עצרו את התרגיל ואז בדקו טווח'); return; }
+  RT.step = 'intro'; RT.low = RT.high = null; renderRange();
+  $('#rangeModal').classList.add('open');
+}
+function closeRange(){
+  cancelAnimationFrame(RT.raf); RT.raf = 0;
+  $('#rangeModal').classList.remove('open');
+  if (!S.running) releaseMic();
+}
+async function rangeStart(step){
+  RT.step = step; RT.cand = null; renderRange();
+  ensureAudio();
+  const ok = await initMic();
+  if (!ok){ RT.step = 'nomic'; renderRange(); return; }
+  cancelAnimationFrame(RT.raf); RT.raf = requestAnimationFrame(rangeTick);
+}
+function rangeTick(now){
+  if (RT.step !== 'low' && RT.step !== 'high') return;
+  RT.raf = requestAnimationFrame(rangeTick);
+  const m = S.liveMidi, live = $('#rtLive');
+  if (live) live.textContent = m == null ? '—' : plainName(Math.round(m));
+  if (m == null || Math.abs(m - Math.round(m)) > 0.45){ RT.cand = null; return; }
+  const r = Math.round(m);
+  if (RT.cand !== r){ RT.cand = r; RT.since = now; return; }
+  if (now - RT.since < 400) return;
+  const k = RT.step === 'low' ? 'low' : 'high';
+  const better = RT[k] == null || (k === 'low' ? r < RT[k] : r > RT[k]);
+  if (better){ RT[k] = r; const got = $('#rtGot'); if (got) got.textContent = plainName(r); const nx = $('#rtNext'); if (nx) nx.disabled = false; }
+}
+function renderRange(){
+  const b = $('#rangeBody');
+  if (RT.step === 'intro'){
+    b.innerHTML = `<p class="text-muted mb-4">שרו "אה" על הצליל הכי נמוך שנוח לכם, ואחר כך על הכי גבוה. בלי לדחוק.</p>
+      <button id="rtGo" class="btn-main w-full">▶ מתחילים</button>`;
+    $('#rtGo').onclick = () => rangeStart('low');
+  } else if (RT.step === 'low' || RT.step === 'high'){
+    const low = RT.step === 'low', v = RT[RT.step];
+    b.innerHTML = `<div class="font-bold mb-2">${low ? '⬇ הצליל הכי נמוך שנוח' : '⬆ הצליל הכי גבוה שנוח'}</div>
+      <div class="range-live"><div id="rtLive" class="big" dir="ltr">—</div><div class="text-xs text-muted">החזיקו את הצליל רגע</div></div>
+      <div class="range-got"><span>${low ? 'נמוך' : 'גבוה'}: <b id="rtGot" dir="ltr">${v == null ? '—' : plainName(v)}</b></span></div>
+      <div class="grid grid-cols-2 gap-2 mt-4">
+        <button id="rtNext" class="btn-main" ${v == null ? 'disabled' : ''}>${low ? 'הבא' : 'לתוצאה'}</button>
+        <button id="rtRedo" class="btn-soft">שוב</button></div>`;
+    $('#rtNext').onclick = () => low ? rangeStart('high') : (cancelAnimationFrame(RT.raf), RT.step = 'result', renderRange());
+    $('#rtRedo').onclick = () => { RT[RT.step] = null; rangeStart(RT.step); };
+  } else if (RT.step === 'result'){
+    const lo = Math.min(RT.low, RT.high), hi = Math.max(RT.low, RT.high), sg = suggestVoices(lo, hi);
+    const btn = v => `<button data-v="${v.id}" class="${v === sg.top ? 'best' : ''}">${v.name}<small dir="ltr">${plainName(v.low)}–${plainName(v.high)}</small><small>${v.group === 'boys' ? 'בנים' : 'בנות'}${v === sg.top ? ' · הכי קרוב' : ''}</small></button>`;
+    b.innerHTML = `<div class="range-live mb-3"><div class="big" dir="ltr" style="font-size:2.4rem">${plainName(lo)} → ${plainName(hi)}</div>
+        <div class="text-xs text-muted">${hi - lo} חצאי טון</div></div>
+      ${hi - lo < 12 ? `<p class="text-sm mb-3" style="color:var(--accent)">⚠️ טווח קצר. כדאי לנסות שוב אחרי חימום</p>` : ''}
+      <div class="range-pick mb-3">${btn(sg.boys)}${btn(sg.girls)}</div>
+      <button id="rtAgain" class="btn-soft w-full">🔁 בדיקה חוזרת</button>`;
+    b.querySelectorAll('.range-pick button').forEach(x => x.onclick = () => { chooseVoice(x.dataset.v); closeRange(); toast('✅ ' + VOICES.find(v => v.id === x.dataset.v).name); });
+    $('#rtAgain').onclick = () => { RT.low = RT.high = null; rangeStart('low'); };
+  } else {
+    b.innerHTML = `<p class="mb-4">⚠️ אין גישה למיקרופון, אז אי אפשר לבדוק טווח.</p><button id="rtOk" class="btn-soft w-full">סגירה</button>`;
+    $('#rtOk').onclick = closeRange;
+  }
+}
+/* ================= QUICK WARM-UP (v1.0.19) =================
+   About five minutes, in the order voice teachers use: a gentle sustained hum, lip trills on a small scale,
+   a descending scale on "na", then arpeggios that widen the range. Each exercise: 8 rounds in the middle of the range. */
+const QUICK = { p:['hold','five','down5','arp','arp2'], m:'major', b:120, r:8, s:'mid', q:1,
+  v:['הממ, פה סגור','ברררר, טריל שפתיים','נה','מה','אה'] };
+function planSyllable(){ return PLAN && PLAN.v && PLAN.p[PLAN.i] === S.pattern ? PLAN.v[PLAN.i] || '' : ''; }
+function startQuick(){
+  if (!S.voice) return openWelcome();
+  if (S.running) resetExercise();
+  PLAN = { ...QUICK, p:[...QUICK.p], v:[...QUICK.v], i:0 }; store.set('wu-plan', JSON.stringify(PLAN));
+  applyPlanStep(); renderPlanBar(); startPressed();
+}
+function renderPlanBar(){
+  const bar = $('#planBar');
+  if (!PLAN){ bar.style.display = 'none'; return; }
+  bar.style.display = '';
+  const syl = PLAN.v ? PLAN.v[PLAN.i] : '';
+  bar.innerHTML = `<div class="t">${PLAN.q ? '⚡ חימום מהיר' : '🎯 חימום מהמורה'} · ${PLAN.i + 1} מתוך ${PLAN.p.length}<small>${patLabel(PLAN.p[PLAN.i])}${syl ? ` · ${syl}` : ''}</small></div><button id="planEnd" aria-label="סיום החימום">✕</button>`;
+  $('#planEnd').onclick = endPlan;
+}
+function initPlan(){
+  readPlanHash();
+  window.addEventListener('hashchange', () => { readPlanHash(); applyPlanStep(); renderPlanBar(); });
+  renderPlanPick(); $('#planShare').onclick = sharePlan; $('#quickBtn').onclick = startQuick;
+  document.querySelectorAll('.range-open').forEach(x => x.onclick = openRange); $('#rangeClose').onclick = closeRange;
+  $('#planNextBtn').onclick = async () => {
+    PLAN.i++; store.set('wu-plan', JSON.stringify(PLAN));
+    $('#finalModal').classList.remove('open'); resetExercise(); applyPlanStep(); renderPlanBar(); await startPressed();
+  };
+  applyPlanStep(); renderPlanBar();
+}
 function finishExercise(){
   S.running = false; S.paused = false; S.current = -1;
   saveSession();
@@ -1437,7 +1713,23 @@ function finishExercise(){
   const avg = scored.length ? Math.round(scored.reduce((a,r)=>a+r.pct,0)/scored.length) : null;
   const best = scored.length ? scored.reduce((a,r)=> r.pct > a.pct ? r : a) : null;
   const hits = scored.reduce((a,r)=>a+r.hits,0), notes = scored.reduce((a,r)=>a+r.total,0);
-  $('#finalText').innerHTML = `עברתם את כל הטווח של <b dir="ltr">${S.voice.name}</b> · <span dir="ltr">${midiName(S.voice.low)} → ${midiName(S.voice.high)}</span>`;
+  const fullRange = S.results.length >= maxRounds();
+  const firstRoot = rootOf(0), lastRoot = rootOf(Math.max(0, S.results.length - 1));
+  $('#finalText').innerHTML = fullRange
+    ? `עברתם את כל הטווח של <b>${S.voice.name}</b> · <span dir="ltr">${midiName(S.voice.low)} → ${midiName(S.voice.high)}</span>`
+    : `${S.results.length} סבבים · <b>${S.voice.name}</b> · <span dir="ltr">${midiName(firstRoot)} → ${midiName(lastRoot)}</span>`;
+  const quickDone = PLAN && PLAN.q && PLAN.p[PLAN.i] === S.pattern && PLAN.i + 1 >= PLAN.p.length;
+  $('#finalTitle').textContent = quickDone ? 'החימום המהיר הושלם!' : 'החימום הושלם!';
+  // v1.0.19: do they tend to sing under or over the note? (only frames inside the note and within 60¢ of it count)
+  const bs = scored.reduce((a,r)=>a+(r.bs||0),0), bn = scored.reduce((a,r)=>a+(r.bn||0),0);
+  const fb = $('#finalBias');
+  if (bn >= 20){
+    const b = Math.round(bs / bn);
+    fb.innerHTML = Math.abs(b) < 10 ? `🎯 שרתם במרכז התווים<small dir="rtl">סטייה ממוצעת של <span dir="ltr">${Math.abs(b)}¢</span></small>`
+      : b < 0 ? `⬇ נטייה לשיר קצת נמוך<small>בממוצע <span dir="ltr">${-b}¢</span> מתחת לתו</small>`
+              : `⬆ נטייה לשיר קצת גבוה<small>בממוצע <span dir="ltr">${b}¢</span> מעל התו</small>`;
+    fb.style.display = '';
+  } else fb.style.display = 'none';
   const stat = (v,l) => `<div class="mini-box !min-w-0"><div class="font-display text-2xl font-bold text-primary" dir="ltr">${v}</div><div class="text-xs text-muted">${l}</div></div>`;
   $('#finalStats').innerHTML =
     stat(S.results.length, 'סבבים') +
@@ -1452,6 +1744,10 @@ function finishExercise(){
            <div class="miss-row text-muted text-xs font-semibold" style="border-top:none"><span>סולם</span><span>תו</span><span style="text-align:left">כמה הייתי רחוק</span></div>
            ${misses.map(m => `<div class="miss-row"><span dir="ltr" style="text-align:right">${m.key}</span><span dir="ltr" class="font-bold">${m.note} <span class="text-muted text-xs">(${m.label})</span></span><span class="dev">${devText(m.dev)}</span></div>`).join('')}
          </div></details>`;
+  const nextPlan = PLAN && PLAN.p[PLAN.i] === S.pattern && PLAN.i + 1 < PLAN.p.length;
+  $('#planNextBtn').style.display = nextPlan ? '' : 'none';
+  if (nextPlan) $('#planNextBtn').textContent = `▶ לתרגיל הבא: ${patLabel(PLAN.p[PLAN.i + 1])}`;
+  else if (PLAN && PLAN.p[PLAN.i] === S.pattern){ S._planEnded = !!(PLAN.r || PLAN.s); PLAN = null; store.set('wu-plan', 'null'); renderPlanBar(); }
   $('#finalModal').classList.add('open');
   confetti();
   playChord(S.voice.low + 12 <= PIANO_HIGH ? S.voice.low + 12 : S.voice.low);
@@ -1485,6 +1781,7 @@ function ensureAudio(){
   return audioInit;
 }
 function selectPattern(id){
+  if (S._planEnded){ S._planEnded = false; if (!PLAN){ S.roundsWanted = null; S.midStart = false; } }
   S.pattern = id; syncControls();
   if (S.running){ resetExercise(); toast('🔁 תבנית חדשה — לחצו "התחל"'); }
   else { S.roundIdx = 0; S.results = []; renderResults(); renderIdlePreview(); }
@@ -1674,7 +1971,11 @@ loadPitchLib();
 setupHomeScreen();
 requestAnimationFrame(loop);
 showView('home');
+initPlan();
 if (!S.voice) openWelcome(); else maybeShowA2HS();
+/* v1.0.18: works offline after the first visit (not inside claude.ai, where service workers are not available) */
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.host))
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
 </html>

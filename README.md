@@ -1,3 +1,5 @@
 # WarmingUp
 
 Vocal warm-up coach with live pitch detection. Open index.html in a browser (HTTPS needed for the microphone on iPhone).
+
+v1.0.19: quick 5-minute warm-up, range test with voice-type suggestion, live pitch trace, sustain exercise, flat/sharp tendency, day streak. See שינויים.md.
