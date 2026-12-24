@@ -5,7 +5,7 @@ Hebrew (RTL) vocal warm-up app. All of the app is in `index.html`; no framework.
 ## Rules
 - Do not merge to `main` until Dean writes "תמזג".
 - Bug fixes only change the bug: no new features or design changes unless asked. Reproduce first, then fix, then add a test.
-- Every release: version +1 from `main`, in `VERSION` (index.html), `sw.js` (twice), `README.md`, a new entry at the top of `שינויים.md`, then `node build.cjs` and delete the previous `warmingup-v*.html`. `index.html` keeps its name (fixed link).
+- Every release: version +1 (for every version sent to Dean), in `VERSION` (index.html), `sw.js` (twice), `README.md`, a new entry at the top of `שינויים.md`, then `node build.cjs` and delete the previous `warmingup-v*.html`. `index.html` keeps its name (fixed link).
 - Never edit `warmingup-v*.html` by hand; it is built from `index.html`.
 - Note names follow the circle of fifths (Gb in Ebm, not F#). In a scale: `midiName`/`keySpell`. The root of another scale: `rootName`. No scale (range, voice limits): `plainName`.
 - Keep the credit in the settings screen.

@@ -186,7 +186,7 @@
   body.in-workout .logo-badge, body.in-workout #appHeader p, body.in-workout #homeVoice{display:none}
   body.in-workout #appHeader h1{font-size:1.6rem;line-height:1.2}
   body.in-workout #appHeader{margin-bottom:.5rem;gap:.35rem}
-  @media (max-height:760px){
+  @media (max-height:820px){
     .progress-block h3, .progress-block p{display:none}
     .progress-block{margin-top:.6rem!important;padding-top:.5rem!important}
     #workoutView .mini-box{padding:.35rem .6rem}
@@ -707,7 +707,7 @@
 <div id="toast"></div>
 
 <script type="module">
-const VERSION = '1.0.20';
+const VERSION = '1.0.21';
 
 /* ================= DATA ================= */
 const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -1171,10 +1171,12 @@ function loop(){
   if (live){
     for (const i of [...S.open]){
       const n = S.notes[i]; if (!n) continue;
+      if (now > n.end && n.st.off == null) n.st.off = settledOff(n, S.notes[i - 1]);
       if (now > n.end + LAG){ finalizeNote(i); continue; }
       if (now < n.start + 50) continue;
+      if (now <= n.end) n.st.tot += dt;
       const c = centsTo(midi, n.midi);
-      if (c != null){ (now <= n.end ? n.st.dv : n.st.late).push(c); n.st.vf++; n.st.sum += c; n.st.abs += Math.abs(c); if (Math.abs(c) <= S.tol) n.st.inMs += dt;
+      if (c != null){ (now <= n.end ? n.st.dv : n.st.late).push(c); n.st.vf++; n.st.sum += c; n.st.abs += Math.abs(c); if (Math.abs(c) <= S.tol && !(now > n.end ? n.st.off : lingers(S.notes[i - 1], midi, now))) n.st.inMs += dt;
         if (now <= n.end && Math.abs(c) <= 60){ n.st.bs += c; n.st.bn++; } }   // v1.0.19 tendency: inside the note only, near misses only
     }
   }
@@ -1271,7 +1273,7 @@ function buildRound(root){
         dur = j === g.length - 1 ? 1.5 : 1;
       }
       S.notes.push({ deg:d, label: pat.labels ? pat.labels[k] : d, midi: root + degSemi(d), grp:gi, j, glen:g.length,
-        dur, rest, x:0, start:0, end:0, st:{ inMs:0, abs:0, sum:0, vf:0, bs:0, bn:0, dv:[], late:[], result:null } });
+        dur, rest, x:0, start:0, end:0, st:{ inMs:0, abs:0, sum:0, vf:0, bs:0, bn:0, dv:[], late:[], tot:0, result:null } });
       k++;
     });
   });
@@ -1429,13 +1431,24 @@ function beginNote(i, durMs){
   S.current = i;
   updatePlayhead();
 }
+/* The LAG after a note is for singers who are late. Someone who already settled on a wrong pitch inside the note is not late:
+   what they sing next is the next note, and it must not count for this one (80¢ sharp on E is 20¢ from F). */
+function settledOff(n, prev){
+  const d = n.st.dv.slice(-3); if (d.length < 3 || Math.max(...d) - Math.min(...d) > 50) return false;
+  const m = median(d); if (Math.abs(m) <= S.tol) return false;
+  if (prev && Math.abs(centsTo(n.midi + m / 100, prev.midi)) <= S.tol) return false;   // still on the previous note = late
+  return n.midi + m / 100;
+}
+// the other side of the same thing: the wrong pitch of the previous note, still sounding, is not a hit on this one
+const lingers = (prev, midi, now) => !!(prev && prev.st.off && now <= prev.end + LAG && Math.abs(midi - prev.st.off) < 0.35);
+const HOLD_BEATS = 4, HOLD_SHARE = 0.7;   // a note this long is about holding it: most of it has to be in tune
 function finalizeNote(i){
   const n = S.notes[i]; if (!n || n.st.result) return;
   S.open = S.open.filter(x => x !== i);
   if (!analyser){ n.st.result = 'skipped'; }
   else {
-    const need = Math.max(100, 0.25 * (n.end - n.start));
-    n.st.result = n.st.inMs >= need ? 'hit' : 'miss';
+    const need = n.dur >= HOLD_BEATS ? HOLD_SHARE * n.st.tot : Math.max(100, 0.25 * (n.end - n.start));   // tot: measured time, so a slow phone is not marked down
+    n.st.result = n.st.inMs > 0 && n.st.inMs >= need ? 'hit' : 'miss';
   }
   const el = document.querySelector(`.note-bubble[data-i="${i}"]`);
   if (el){ el.classList.remove('live-good','live-bad'); el.classList.add(n.st.result); }
@@ -1532,15 +1545,17 @@ function devText(c){
   if (a < 100) return `${Math.round(a)}¢ ${dir}`;
   return `${(a / 100).toFixed(1)} חצאי טון ${dir}`;
 }
-function saveSession(){
+// soFar: the app is being left in the middle; the same entry is updated if the warm-up goes on
+function saveSession(soFar){
   if (S.sessionSaved || !S.results.length || !S.voice) return;
-  S.sessionSaved = true;
+  S.sessionSaved = !soFar;
   const scored = S.results.filter(r => r.pct != null);
   const entry = { t: Date.now(), s: S.firstAt, voice: S.voice.name, pattern: patternObj().label, mode: S.mode, bpm: S.bpm,
     rounds: S.results.length, total: totalRounds(),
     pct: scored.length ? Math.round(scored.reduce((a, r) => a + r.pct, 0) / scored.length) : null,
     hits: scored.reduce((a, r) => a + r.hits, 0), notes: scored.reduce((a, r) => a + r.total, 0) };
   let h = []; try { h = JSON.parse(store.get('wu-history', '[]')) || []; } catch(e){}
+  h = h.filter(x => !x.s || x.s !== entry.s);
   h.unshift(entry); store.set('wu-history', JSON.stringify(h.slice(0, 150)));
   renderStreakBtn();
 }
@@ -1875,6 +1890,7 @@ function goBackground(){
     document.querySelectorAll('.note-bubble').forEach(b => b.classList.remove('live-good','live-bad'));
     setStatus(S.phase); syncControls();
   }
+  saveSession(true);                                   // the phone may close the app without another word
   hushPiano();
   try { Tone.getContext().rawContext.suspend(); } catch(e){}
   releaseMic();

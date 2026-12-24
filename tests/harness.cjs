@@ -42,7 +42,9 @@ function pageSetup(opt){
   V.sing = (midi, amp = 0.2) => { osc.frequency.value = 440 * Math.pow(2, (midi - 69) / 12); gain.gain.value = amp; };
   V.hush = () => { if (gain) gain.gain.value = 0; };
   V.noise = a => { nGain.gain.value = a; };
-  V.follow = (cents = 0) => { const f = () => { V.raf = requestAnimationFrame(f); const n = T.S.notes[T.S.current]; if (gain){ if (T.S.phase === 'sing' && n && !T.S.paused) V.sing(n.midi + (typeof cents === 'function' ? cents(n) : cents) / 100); else V.hush(); } }; f(); };
+  // sings the target notes: cents = how far off (number or function, null = silent), late = reaction time in ms
+  V.follow = (cents = 0, late = 0) => { const q = []; const f = () => { V.raf = requestAnimationFrame(f); const t = performance.now(), n = T.S.phase === 'sing' && !T.S.paused ? T.S.notes[T.S.current] : null;
+    q.push([t, n]); while (q.length > 1 && q[1][0] <= t - late) q.shift(); const m = late ? q[0][1] : n, c = m ? (typeof cents === 'function' ? cents(m) : cents) : null; if (gain){ if (c != null) V.sing(m.midi + c / 100); else V.hush(); } }; f(); };
   const gum = async () => {
     V.opened++;
     if (V.delay) await new Promise(r => setTimeout(r, V.delay));
@@ -56,10 +58,10 @@ function pageSetup(opt){
   };
   Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: gum }, configurable: true });
 }
-let browser, srv;
+let browser, srv, starting, launching;   // shared, also when several tests open at the same moment
 async function open(opt = {}){
-  if (!srv) srv = await serve();
-  if (!browser) browser = await chromium.launch({ args: ['--autoplay-policy=' + 'user-gesture-required'] });
+  srv = await (starting ||= serve());
+  browser = await (launching ||= chromium.launch({ args: ['--autoplay-policy=' + 'user-gesture-required'] }));
   const ctx = await browser.newContext({ ...SIZES[opt.size || process.env.SIZE || 'phone'], serviceWorkers: 'block', timezoneId: opt.tz || 'Asia/Jerusalem' });
   const page = await ctx.newPage(); page.errors = [];
   page.on('pageerror', e => page.errors.push('pageerror: ' + e.message));

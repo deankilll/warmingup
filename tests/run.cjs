@@ -72,6 +72,22 @@ test('exercise: in tune = hits, 80 cents off = misses with the right distance, o
     assert.strictEqual(r[0], want, `${cents}c tol ${tol}: ${r[0]} hits`); assert.strictEqual(r[2], 1);
     if (dev){ const d = +/([\d.]+)(¢| חצאי)/.exec(r[1])[1]; near(d, parseFloat(dev), dev.includes('¢') ? 25 : .6, 'distance'); assert(r[1].includes(dev.split(' ').pop()), r[1]); }
     await p.done(); } });
+test('exercise: 80 cents off is a miss also next to a semitone, a late singer in tune is not', async () => {
+  for (const [cents, late, pattern, mode, min, max] of [[80, 0, 'five', 'major', 0, 0], [80, 0, 'down5', 'major', 0, 0], [80, 150, 'five', 'major', 0, 0], [-80, 0, 'five', 'minor', 0, 0], [0, 180, 'five', 'major', 9, 9], [0, 180, 'down5', 'major', 5, 5]]){
+    const p = await open(); await setup(p, { pattern, mode, bpm: 120, roundsWanted: 1, tol: 50 }); await p.evaluate(([c, l]) => voice.follow(c, l), [cents, late]); await p.click('#bigStart'); await p.waitForSelector('#finalModal.open', { timeout: 30000 });
+    const h = await p.evaluate(() => T.S.results[0].hits); assert(h >= min && h <= max, `${cents}c, ${late} ms late, ${pattern} ${mode}: ${h} hits`); await p.done(); } });
+test('hold: letting go in the middle is not a hit, a breath is allowed', async () => {
+  for (const [share, want] of [[.4, 0], [.85, 1]]){ const p = await open(); await setup(p, { pattern: 'hold', bpm: 140, roundsWanted: 1 }); await p.evaluate(s => voice.follow(n => performance.now() < n.start + s * (n.end - n.start) ? 0 : null), share); await p.click('#bigStart');
+    await p.waitForSelector('#finalModal.open', { timeout: 30000 }); assert.strictEqual(await p.evaluate(() => T.S.results[0].hits), want, `held ${share * 100}%`); await p.done(); } });
+test('hold: a slow phone (10 frames a second) still gets the hit, and still misses when letting go', async () => {
+  for (const [share, want] of [[1, 1], [.4, 0]]){ const p = await open(); await setup(p, { pattern: 'hold', bpm: 140, roundsWanted: 1 }); await p.evaluate(s => { const raf = window.requestAnimationFrame; window.requestAnimationFrame = f => setTimeout(() => raf(f), 85); voice.follow(n => performance.now() < n.start + s * (n.end - n.start) ? 0 : null); }, share);
+    await p.click('#bigStart'); await p.waitForSelector('#finalModal.open', { timeout: 30000 }); assert.strictEqual(await p.evaluate(() => T.S.results[0].hits), want, `held ${share * 100}%`); await p.done(); } });
+test('closing the app in the middle keeps the finished rounds, and going on updates the same entry', async () => {
+  const p = await open(); await setup(p, { pattern: 'down5', bpm: 240, roundsWanted: 3 }); await p.click('#bigStart'); await p.waitForFunction(() => T.S.results.length === 1, null, { timeout: 20000 }); await p.evaluate(() => { leave(); dispatchEvent(new Event('pagehide')); });
+  assert.deepStrictEqual(await p.evaluate(() => T.readHistory().map(x => x.rounds + '/' + x.total)), ['1/3']); await p.evaluate(() => comeBack()); await p.click('#pauseBtn'); await p.waitForSelector('#finalModal.open', { timeout: 20000 }); await p.click('#finalClose');
+  assert.deepStrictEqual(await p.evaluate(() => T.readHistory().map(x => x.rounds + '/' + x.total)), ['3/3']); await setup(p, { roundsWanted: 1 }); await p.click('#bigStart'); await p.waitForSelector('#finalModal.open', { timeout: 20000 }); assert.strictEqual(await p.evaluate(() => T.readHistory().length), 2);
+  await p.click('#finalClose'); await setup(p, { roundsWanted: 3 }); await p.click('#bigStart'); await p.waitForFunction(() => T.S.results.length === 1, null, { timeout: 20000 }); await p.evaluate(() => leave()); await p.reload(); await p.waitForFunction(() => window.T);
+  assert.strictEqual(await p.evaluate(() => T.readHistory().length), 3); await p.done(); });
 test('hold: a steady long note is a hit and draws a flat line; pausing silences the piano and the score survives', async () => {
   const p = await open(); await meter(p); await setup(p, { pattern: 'hold', bpm: 140, roundsWanted: 1 }); await p.evaluate(() => voice.follow(10)); await p.click('#bigStart'); await phase(p, 'sing'); await wait(700);
   assert(await loud(p) > .01, 'piano audible'); await p.click('#pauseBtn'); await wait(1700); const l = await loud(p); assert(l < .002, 'piano still sounding after pause: ' + l.toFixed(3));
@@ -168,6 +184,12 @@ test('background while the piano is loading: nothing starts behind the back', as
   const p = await open({ noPiano: true }); await p.click('#bigStart'); await wait(400); await away(p, 3500); assert.strictEqual(await p.evaluate(() => T.S.running), false); await p.evaluate(() => comeBack()); await p.click('#startBtn'); await wait(500); assert.deepStrictEqual(await p.evaluate(() => [T.S.running, T.mic]), [true, true]); await p.done(); });
 
 /* ---------- screens ---------- */
+test('screens: the workout card is not cut at heights 640–900', async () => {
+  for (const [size, w] of [['phone', 390], ['desktop', 1280]]){ const p = await open({ size }); await p.click('#bigStart'); await wait(600); const bad = [];
+    for (const h of [640, 700, 760, 761, 780, 800, 820, 821, 844, 900]) for (const names of [false, true]){ await p.setViewportSize({ width: w, height: h });
+      const room = await p.evaluate(n => { T.S.showNotes = n; document.getElementById('keyBox').style.display = n ? '' : 'none'; T.renderProgress(); const s = document.querySelector('#workoutView > section'); let m = 0;
+        s.querySelectorAll('.progress-block *,#roundRow').forEach(e => { const r = e.getBoundingClientRect(); if (r.height && !e.closest('.prog-outer') && !e.closest('#roundsMenu')) m = Math.max(m, r.bottom); }); return Math.round(s.getBoundingClientRect().bottom - m); }, names); if (room < 8) bad.push(`${w}x${h} ${room}`); }
+    assert.deepStrictEqual(bad, []); await p.done(); } });
 for (const size of Object.keys(SIZES)) test(`screens (${size}): no errors, no sideways scroll, nothing cut`, async () => {
   const p = await open({ size, ls: { 'wu-voice': '' } }); const ok = async n => { const r = await p.evaluate(() => { const w = innerWidth, out = [...document.querySelectorAll('button')].filter(b => b.offsetParent && !b.closest('#sheet:not(.open)') && getComputedStyle(b).visibility !== 'hidden').filter(b => { const r = b.getBoundingClientRect(); return r.left < -1 || r.right > w + 1; }).map(b => b.id || b.textContent); return [document.documentElement.scrollWidth <= w, out]; }); assert.deepStrictEqual(r, [true, []], n); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${size}-${n}.png` }); };
   await wait(500); await ok('welcome'); await p.click('#boysGrid [data-id=tenor]'); await wait(700); await ok('home'); await p.click('#sheetHandle'); await wait(500); await ok('sheet'); await p.click('.pattern-btn[data-id=five]'); await p.click('#sheetClose'); await wait(500);
