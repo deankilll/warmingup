@@ -1,0 +1,183 @@
+// node tests/run.cjs [filter]      INDEX=/path/old.html node tests/run.cjs   → same tests on another version
+const assert = require('assert'), { open, close, wait, meter, loud, SIZES } = require('./harness.cjs');
+const tests = [], test = (name, fn) => tests.push([name, fn]);
+const FAST = p => p.evaluate(() => { T.S.bpm = 240; });
+const phase = (p, ph) => p.waitForFunction(x => T.S.phase === x && !T.S.counting, ph, { timeout: 25000 });
+const setup = (p, o) => p.evaluate(o => { Object.assign(T.S, o); T.syncControls(); T.renderIdlePreview(); }, o);
+const near = (a, b, d, m) => assert(Math.abs(a - b) <= d, `${m}: ${a} (expected ${b}±${d})`);
+
+/* ---------- pitch detection ---------- */
+test('pitch: known tones E2–C6 within 5 cents, 44.1/48/96 kHz', async () => {
+  const p = await open(); const bad = await p.evaluate(() => { const out = [];
+    for (const sr of [44100, 48000, 96000]) for (let m = 40; m <= 84; m += 2) for (const tilt of [0, 1, 2]){
+      const f = 440 * 2 ** ((m - 69) / 12), b = new Float32Array(2048);
+      for (let i = 0; i < 2048; i++) for (let h = 1; h <= (tilt ? 10 : 1); h++) b[i] += .1 * Math.sin(2 * Math.PI * f * h * i / sr + h) / h ** tilt;
+      const c = 1200 * Math.log2(T.detectPitch(b, sr) / f); if (!(Math.abs(c) < 5)) out.push([sr, m, tilt, Math.round(c)].join('/')); }
+    return out; }); assert.deepStrictEqual(bad, []); await p.done(); });
+test('pitch: no octave jump when an overtone is 12 dB louder than the note', async () => {
+  const p = await open(); const bad = await p.evaluate(() => { const out = [];
+    for (const H of [2, 3]) for (let m = 40; m <= 72; m += 2){ const f = 440 * 2 ** ((m - 69) / 12), b = new Float32Array(2048);
+      for (let i = 0; i < 2048; i++) for (let h = 1; h < 8; h++) b[i] += .02 * (h === H ? 4 : 1 / Math.sqrt(h)) * Math.sin(2 * Math.PI * f * h * i / 48000 + h * h);
+      const c = 1200 * Math.log2(T.detectPitch(b, 48000) / f); if (!(Math.abs(c) < 20)) out.push(`x${H} midi${m} ${Math.round(c)}c`); }
+    return out; }); assert.deepStrictEqual(bad, []); await p.done(); });
+test('pitch: a hum in a noisy room, under 1.5% wrong frames', async () => {
+  const p = await open(); const r = await p.evaluate(() => { let seed = 7, bad = 0, n = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, g = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(6.2832 * rnd());
+    for (let m = 40; m <= 64; m += 2) for (let k = 0; k < 25; k++){ const f = 440 * 2 ** ((m - 69) / 12), b = new Float32Array(2048), ph = rnd() * 6;
+      for (let i = 0; i < 2048; i++) b[i] = .14 * Math.sin(2 * Math.PI * f * i / 48000 + ph) + .03 * g();
+      const c = 1200 * Math.log2(T.detectPitch(b, 48000) / f); n++; if (!(Math.abs(c) < 50)) bad++; }
+    return bad / n * 100; }); assert(r < 1.5, r.toFixed(1) + '% wrong'); await p.done(); });
+test('pitch: noise and silence are not notes', async () => {
+  const p = await open(); const r = await p.evaluate(() => { let hits = 0; for (let k = 0; k < 40; k++){ const b = new Float32Array(2048).map(() => (Math.random() - .5) * .2), f = T.detectPitch(b, 48000); if (f > 65 && f < 1400) hits++; } return [hits, T.detectPitch(new Float32Array(2048), 48000)]; });
+  assert(r[0] <= 1, r[0] + '/40 noise hits'); assert(!(r[1] > 65), 'silence ' + r[1]); await p.done(); });
+test('pitch: live microphone — low, high, off-key, noisy, quiet', async () => {
+  const p = await open(); await setup(p, { showNotes: true }); await p.click('#settingsBtn'); await p.click('#settingsModal .range-open'); await p.click('#rtGo'); await p.waitForFunction(() => T.mic);
+  const read = async () => { await wait(450); return p.evaluate(() => T.S.liveMidi); };
+  for (const [m, amp] of [[40, .2], [84, .2], [57.4, .2], [62.6, .2], [55, .02]]){ await p.evaluate(([m, a]) => voice.sing(m, a), [m, amp]); near(await read(), m, .06, 'midi ' + m); }
+  await p.evaluate(() => { voice.sing(48, .2); voice.noise(.05); }); near(await read(), 48, .15, 'noisy C3');
+  await p.evaluate(() => { voice.hush(); }); assert.strictEqual(await read(), null, 'noise only');
+  await p.evaluate(() => { voice.noise(0); voice.sing(60, .002); }); assert.strictEqual(await read(), null, 'too quiet'); await p.done(); });
+
+/* ---------- note names ---------- */
+const KEYS = { major: 'C D E F G A B|Db Eb F Gb Ab Bb C|D E F# G A B C#|Eb F G Ab Bb C D|E F# G# A B C# D#|F G A Bb C D E|F# G# A# B C# D# E#|G A B C D E F#|Ab Bb C Db Eb F G|A B C# D E F# G#|Bb C D Eb F G A|B C# D# E F# G# A#',
+  minor: 'C D Eb F G Ab Bb|C# D# E F# G# A B|D E F G A Bb C|Eb F Gb Ab Bb Cb Db|E F# G A B C D|F G Ab Bb C Db Eb|F# G# A B C# D E|G A Bb C D Eb F|G# A# B C# D# E F#|A B C D E F G|Bb C Db Eb F Gb Ab|B C# D E F# G A' };
+test('names: all 24 scales follow the circle of fifths', async () => {
+  const p = await open(); for (const mode of ['major', 'minor']) for (const [i, row] of KEYS[mode].split('|').entries()){
+    const got = await p.evaluate(([i, mode]) => { Object.assign(T.S, { mode, pattern: 'five', root: 48 + i }); T.buildRound(48 + i); const up = [1, 2, 3, 4, 5, 6, 7].map(d => T.pcName(48 + i + (mode === 'major' ? [0, 2, 4, 5, 7, 9, 11] : [0, 2, 3, 5, 7, 8, 10])[d - 1])); return [up.join(' '), T.keyName(48 + i)]; }, [i, mode]);
+    assert.strictEqual(got[0], row); assert.strictEqual(got[1], `${row.split(' ')[0]} ${mode === 'major' ? 'Major' : 'Minor'}`); }
+  await p.done(); });
+test('names: octave numbers at the B/C border (Cb, E#)', async () => {
+  const p = await open(); const r = await p.evaluate(() => { const n = (root, mode, m) => { Object.assign(T.S, { root, mode }); return T.midiName(m); }; return [n(51, 'minor', 54), n(51, 'minor', 59), n(54, 'major', 65), n(48, 'major', 60)]; });
+  assert.deepStrictEqual(r, ['Gb3', 'Cb4', 'E#4', 'C4']); await p.done(); });
+test('names: first/last root and voice range keep their own names, whatever the current key', async () => {
+  const p = await open({ ls: { 'wu-voice': 'alto' } }); const r = await p.evaluate(() => { const S = T.S, t = id => document.getElementById(id).textContent; S.showNotes = true; S.pattern = 'five';
+    S.mode = 'major'; S.root = 54; S.roundsWanted = null; T.renderProgress(); const a = [t('rangeLow'), t('rangeHigh')];
+    S.mode = 'major'; S.root = 53; S.roundsWanted = 14; T.renderProgress(); const b = t('progText');
+    S.mode = 'minor'; S.root = 63; S.roundsWanted = 11; S.results = Array.from({ length: 11 }, () => ({ key: '', hits: 1, total: 1, pct: 100, misses: [] })); T.finishExercise(); return [a, b, t('finalText')]; });
+  assert.deepStrictEqual(r[0], ['⬇ F3', 'F5 ⬆']); assert(/עד שורש F#4/.test(r[1]), r[1]); assert(/F3 → Eb4/.test(r[2]), r[2]);
+  const q = await p.evaluate(() => { const S = T.S; document.getElementById('finalModal').classList.remove('open'); S.mode = 'minor'; S.voice = T.VOICES.find(v => v.id === 'bass'); S.midStart = true; S.roundsWanted = 10; S.pattern = 'five'; S.root = T.rootOf(9);
+    S.results = Array.from({ length: 10 }, () => ({ key: '', hits: 1, total: 1, pct: 100, misses: [] })); T.finishExercise(); return [T.rootOf(0), T.rootOf(9), document.getElementById('finalText').textContent]; });
+  assert.deepStrictEqual(q.slice(0, 2), [44, 53]); assert(/G#2 → F3/.test(q[2]), q[2]); await p.done(); });
+test('names: range test uses the usual names (Db Eb F# Ab Bb)', async () => {
+  const p = await open(); assert.strictEqual(await p.evaluate(() => [49, 51, 54, 56, 58].map(T.plainName).join(' ')), 'Db3 Eb3 F#3 Ab3 Bb3'); await p.done(); });
+test('names: in minor, a note sung right shows the same degree as the target', async () => {
+  const p = await open(); await setup(p, { mode: 'minor', pattern: 'five', bpm: 90, roundsWanted: 1 }); await p.evaluate(() => voice.follow(0)); await p.click('#bigStart'); await phase(p, 'sing');
+  await p.waitForFunction(() => T.S.current === 2); await wait(450);
+  assert.deepStrictEqual(await p.evaluate(() => ['targetNote', 'sungNote'].map(i => document.getElementById(i).textContent)), ['3', '3']); await p.done(); });
+
+/* ---------- exercise ---------- */
+test('exercise: in tune = hits, 80 cents off = misses with the right distance, octave up = miss unless allowed', async () => {
+  for (const [cents, oct, tol, want, dev] of [[0, false, 30, 7, null], [80, false, 70, 0, '80¢ גבוה'], [1200, false, 70, 0, '12.0 חצאי טון גבוה'], [1200, true, 30, 5, null], [-40, false, 50, 7, null], [-40, false, 30, 0, '40¢ נמוך']]){
+    const p = await open(); await setup(p, { pattern: cents === 1200 ? 'down5' : 'leaps', bpm: 120, roundsWanted: 1, tol, octaveFree: oct }); await p.evaluate(c => voice.follow(c), cents); await p.click('#bigStart');
+    await p.waitForSelector('#finalModal.open', { timeout: 30000 }); const r = await p.evaluate(() => [T.S.results[0].hits, document.getElementById('missWrap').textContent, T.readHistory().length]);
+    assert.strictEqual(r[0], want, `${cents}c tol ${tol}: ${r[0]} hits`); assert.strictEqual(r[2], 1);
+    if (dev){ const d = +/([\d.]+)(¢| חצאי)/.exec(r[1])[1]; near(d, parseFloat(dev), dev.includes('¢') ? 25 : .6, 'distance'); assert(r[1].includes(dev.split(' ').pop()), r[1]); }
+    await p.done(); } });
+test('hold: a steady long note is a hit and draws a flat line; pausing silences the piano and the score survives', async () => {
+  const p = await open(); await meter(p); await setup(p, { pattern: 'hold', bpm: 140, roundsWanted: 1 }); await p.evaluate(() => voice.follow(10)); await p.click('#bigStart'); await phase(p, 'sing'); await wait(700);
+  assert(await loud(p) > .01, 'piano audible'); await p.click('#pauseBtn'); await wait(1700); const l = await loud(p); assert(l < .002, 'piano still sounding after pause: ' + l.toFixed(3));
+  await p.click('#pauseBtn'); await p.waitForSelector('#finalModal.open', { timeout: 20000 });
+  const r = await p.evaluate(() => [T.S.results[0].hits, T.S.results[0].avgCents, T.S.notes[0].st.inMs]); assert.strictEqual(r[0], 1); near(r[1], 10, 4, 'average distance'); near(r[2], 3428 + 250, 600, 'time in tune'); await p.done(); });
+test('reset: going home silences a long piano note', async () => {
+  const p = await open(); await meter(p); await setup(p, { pattern: 'hold', bpm: 90, roundsWanted: 1 }); await p.click('#bigStart'); await phase(p, 'demo'); await p.waitForFunction(() => T.S.current === 0); await wait(400);
+  await p.click('#resetBtn'); await wait(1700); const l = await loud(p); assert(l < .002, 'still sounding: ' + l.toFixed(3)); await p.done(); });
+test('reset while the piano is loading: the exercise must not start on the home screen', async () => {
+  const p = await open({ noPiano: true }); await p.click('#bigStart'); await wait(300); await p.click('#resetBtn'); await wait(3500);
+  assert.deepStrictEqual(await p.evaluate(() => [T.S.running, document.body.classList.contains('in-workout')]), [false, false]);
+  await p.click('#bigStart'); await phase(p, 'demo'); assert.strictEqual(await p.evaluate(() => T.S.running), true); await p.done(); });
+test('theme change during a workout keeps the workout layout', async () => {
+  const p = await open(); await p.click('#bigStart'); await phase(p, 'demo'); await p.click('#settingsBtn'); await p.click('.swatch[data-theme=candy]');
+  assert.deepStrictEqual(await p.evaluate(() => [document.body.classList.contains('in-workout'), document.body.classList.contains('theme-candy'), getComputedStyle(document.getElementById('sheet')).display]), [true, true, 'none']); await p.done(); });
+test('voice change during a workout saves the finished rounds under the voice that sang them', async () => {
+  const p = await open(); await setup(p, { pattern: 'down5', bpm: 240, roundsWanted: 3 }); await p.click('#bigStart'); await p.waitForFunction(() => T.S.results.length === 1, null, { timeout: 20000 });
+  await p.click('#settingsBtn'); await p.click('#voiceDdBtn'); await p.click('.dd-item[data-id=bass]'); const h = await p.evaluate(() => T.readHistory()); assert.strictEqual(h.length, 1); assert.strictEqual(h[0].voice, 'טנור'); await p.done(); });
+test('teacher link opened during a workout saves the finished rounds under the exercise that was sung', async () => {
+  const p = await open(); await setup(p, { pattern: 'down5', bpm: 240, roundsWanted: 3 }); await p.click('#bigStart'); await p.waitForFunction(() => T.S.results.length === 1, null, { timeout: 20000 });
+  await p.evaluate(() => { location.hash = '#w=' + btoa(JSON.stringify({ p: ['arp'], m: 'minor', b: 120 })); }); await p.waitForFunction(() => T.plan);
+  const h = await p.evaluate(() => T.readHistory()); assert.deepStrictEqual(h.map(x => [x.pattern, x.mode]), [['יורד מ-5', 'major']]); await p.done(); });
+test('volume buttons play their preview, also after leaving the app and coming back', async () => {
+  const p = await open(); await meter(p); await p.evaluate(() => { leave(); comeBack(); }); await p.click('#settingsBtn'); await p.click('#boostSeg button[data-boost="1"]'); await wait(500);
+  assert(await loud(p) > .01, 'silent preview, context ' + await p.evaluate(() => Tone.getContext().state)); await p.done(); });
+
+/* ---------- quick 5-minute warm-up ---------- */
+test('quick warm-up: five exercises in order, middle of the range, then back to normal', async () => {
+  const p = await open(); await p.evaluate(() => voice.follow(0)); await p.click('#quickBtn'); const seen = [];
+  for (let i = 0; i < 5; i++){ await phase(p, 'demo'); const s = await p.evaluate(() => { const S = T.S; const o = [S.pattern, S.root, S.notes.length, T.S.totalRounds, document.getElementById('statusPill').textContent]; S.bpm = 600; S.roundIdx = S.totalRounds - 1; return o; }); seen.push(s);
+    await p.waitForSelector('#finalModal.open', { timeout: 40000 }); if (i < 4) await p.click('#planNextBtn'); }
+  assert.deepStrictEqual(seen.map(x => x[0]), ['hold', 'five', 'down5', 'arp', 'arp2']); assert.deepStrictEqual(seen.map(x => x[3]), [8, 8, 8, 8, 6]); assert(/הממ/.test(seen[0][4]));
+  assert.strictEqual(await p.textContent('#finalTitle'), 'החימום המהיר הושלם!'); await p.click('#finalClose');
+  assert.deepStrictEqual(await p.evaluate(() => [T.S.roundsWanted, T.S.midStart, T.plan, getComputedStyle(document.getElementById('planBar')).display]), [null, false, null, 'none']); await p.done(); });
+
+/* ---------- range test ---------- */
+const hold = async (p, m) => { await p.evaluate(m => voice.sing(m), m); await wait(800); await p.evaluate(() => voice.hush()); await wait(200); };
+const openRange = async p => { await p.click('#settingsBtn'); await p.click('#settingsModal .range-open'); await p.click('#rtGo'); };
+test('range test: low, high, result — and it works a second time', async () => {
+  const p = await open(); for (let k = 0; k < 2; k++){ await openRange(p); await wait(500); assert.strictEqual(await p.locator('#rtLive').count(), 1, `run ${k + 1}: "${await p.textContent('#rangeBody')}"`); await p.waitForFunction(() => T.mic);
+    await hold(p, 47); await hold(p, 45); assert.strictEqual(await p.textContent('#rtGot'), 'A2'); await p.click('#rtNext'); await hold(p, 60); await hold(p, 69); assert.strictEqual(await p.textContent('#rtGot'), 'A4'); await p.click('#rtNext');
+    assert.strictEqual(await p.getAttribute('.range-pick .best', 'data-v'), 'baritone'); await p.click('#rangeClose'); await p.click('#settingsClose'); assert.strictEqual(await p.evaluate(() => voice.live), 0, 'mic closed'); }
+  await p.done(); });
+test('range test: each voice type is suggested for its own range', async () => {
+  const p = await open(); assert.deepStrictEqual(await p.evaluate(() => T.VOICES.filter(v => T.suggestVoices(v.low, v.high).top !== v).map(v => v.id)), []); await p.done(); });
+test('range test: leaving the app and coming back keeps listening and keeps the note', async () => {
+  const p = await open(); await openRange(p); await p.waitForFunction(() => T.mic); await hold(p, 45); await p.evaluate(() => leave()); await wait(300); assert.strictEqual(await p.evaluate(() => voice.live), 0); await p.evaluate(() => comeBack()); await wait(600);
+  assert.strictEqual(await p.evaluate(() => T.mic), true, 'microphone is not listening'); assert.strictEqual(await p.textContent('#rtGot'), 'A2'); await hold(p, 43); assert.strictEqual(await p.textContent('#rtGot'), 'G2'); await p.done(); });
+test('range test: closing while the permission question is open does not leave the microphone on', async () => {
+  const p = await open({ micDelay: 900 }); await openRange(p); await wait(200); await p.click('#rangeClose'); await wait(1400); assert.deepStrictEqual(await p.evaluate(() => [voice.live, T.mic]), [0, false]); await p.done(); });
+
+/* ---------- streak ---------- */
+const at = (y, mo, d, h, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
+test('streak: midnight, gaps, year end and clock change', async () => {
+  const p = await open(); const run = (list, now) => p.evaluate(([l, n]) => { const t = a => new Date(a[0], a[1] - 1, a[2], a[3], a[4] || 0).getTime(); return T.computeStreak(l.map(a => ({ t: t(a) })), t(n)); }, [list, now]);
+  assert.strictEqual(await run([[2026, 5, 1, 23, 59], [2026, 5, 2, 0, 1]], [2026, 5, 2, 0, 2]), 2); assert.strictEqual(await run([[2026, 5, 1, 0, 5], [2026, 5, 1, 23, 55]], [2026, 5, 2, 23, 59]), 1);
+  assert.strictEqual(await run([[2026, 5, 1, 23, 59]], [2026, 5, 3, 0, 0]), 0); assert.strictEqual(await run([[2026, 12, 30, 9], [2026, 12, 31, 9], [2027, 1, 1, 9]], [2027, 1, 1, 10]), 3);
+  assert.strictEqual(await run([[2026, 3, 26, 23, 30], [2026, 3, 27, 23, 30], [2026, 3, 28, 0, 30]], [2026, 3, 28, 1]), 3); assert.strictEqual(await run([[2026, 10, 24, 23, 30], [2026, 10, 25, 23, 30], [2026, 10, 26, 0, 10]], [2026, 10, 26, 1]), 3); await p.done(); });
+const session = async (p, startAt, endAt) => {       // two rounds, the clock jumps between them
+  await setup(p, { pattern: 'down5', bpm: 240, roundsWanted: 2 }); await p.evaluate(t => { dayShift = 0; dayShift = t - Date.now(); }, startAt); await p.evaluate(() => T.startPressed()); await p.waitForFunction(() => T.S.results.length === 1, null, { timeout: 20000 });
+  await p.evaluate(t => { dayShift = 0; dayShift = t - Date.now(); }, endAt); await p.waitForSelector('#finalModal.open', { timeout: 20000 }); await p.click('#finalClose'); };
+test('streak: a warm-up that crosses midnight does not break the streak', async () => {
+  const D = n => { const d = new Date(); d.setDate(d.getDate() + n); return h => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h[0], h[1]).getTime(); };
+  const p = await open({ tz: process.env.TZ || 'UTC', ls: { 'wu-history': JSON.stringify([{ t: D(0)([20, 0]), voice: 'טנור', pattern: 'x', mode: 'major', bpm: 90, rounds: 1, total: 1, pct: 90, hits: 1, notes: 1 }]) } });
+  await session(p, D(1)([23, 58]), D(2)([0, 2])); assert.strictEqual(await p.evaluate(() => T.computeStreak(T.readHistory())), 3); await session(p, D(3)([20, 0]), D(3)([20, 1])); assert.strictEqual(await p.evaluate(() => T.computeStreak(T.readHistory())), 4);
+  assert.strictEqual(await p.evaluate(() => T.readHistory().length), 3); assert((await p.textContent('#historyBtn')).includes('🔥4')); await p.done(); });
+const three = () => JSON.stringify([0, 1, 2].map(k => ({ t: Date.now() - k * 864e5, voice: 'טנור', pattern: 'x', mode: 'major', bpm: 90, rounds: 1, total: 1, pct: 90, hits: 1, notes: 1 })));
+test('streak: the home button is refreshed when the app comes back on another day', async () => {
+  const p = await open({ ls: { 'wu-history': three() } }); assert((await p.textContent('#historyBtn')).includes('🔥3')); await p.evaluate(() => { leave(); dayShift = 3 * 864e5; comeBack(); }); assert(!(await p.textContent('#historyBtn')).includes('🔥'), await p.textContent('#historyBtn')); await p.done(); });
+test('streak: clearing the history clears the home button', async () => {
+  const p = await open({ ls: { 'wu-history': three() } }); await p.click('#historyBtn'); await p.click('#historyClear'); await p.click('#historyClear'); assert.strictEqual(await p.evaluate(() => T.readHistory().length), 0); assert(!(await p.textContent('#historyBtn')).includes('🔥'), await p.textContent('#historyBtn')); await p.done(); });
+
+/* ---------- microphone refused ---------- */
+test('mic refused: the exercise plays to the end unscored, range test explains, allowing later works', async () => {
+  const p = await open({ mic: 'deny' }); await setup(p, { pattern: 'down5', bpm: 240, roundsWanted: 1 }); await p.click('#bigStart'); await wait(300); assert(/אין גישה/.test(await p.textContent('#micBadge'))); await p.waitForSelector('#finalModal.open', { timeout: 20000 });
+  assert.strictEqual(await p.evaluate(() => T.S.results[0].pct), null); assert.strictEqual(await p.evaluate(() => T.readHistory()[0].pct), null); await p.click('#finalClose'); await openRange(p); await wait(300); assert(/אין גישה/.test(await p.textContent('#rangeBody'))); await p.click('#rtOk');
+  await p.click('#settingsClose'); await p.evaluate(() => { voice.mode = 'ok'; }); await openRange(p); await wait(500); assert.strictEqual(await p.evaluate(() => T.mic), true); assert.deepStrictEqual(p.errors, []); await p.done(); });
+test('mic unplugged in the middle: notes are skipped, not failed, and the next start listens again', async () => {
+  const p = await open(); await setup(p, { pattern: 'down5', bpm: 240, roundsWanted: 1 }); await p.click('#bigStart'); await phase(p, 'demo'); await p.evaluate(() => { voice.track.stop(); voice.track.dispatchEvent(new Event('ended')); });
+  await p.waitForSelector('#finalModal.open', { timeout: 20000 }); assert.strictEqual(await p.evaluate(() => T.S.results[0].pct), null); await p.click('#againBtn'); await wait(500); assert.strictEqual(await p.evaluate(() => voice.opened), 2); await p.done(); });
+
+/* ---------- leaving the app ---------- */
+const away = async (p, ms = 500) => { await p.evaluate(() => leave()); await wait(ms); };
+test('background while singing: pauses, mic off, resumes from the same place and scores', async () => {
+  const p = await open(); await setup(p, { pattern: 'five', bpm: 140, roundsWanted: 1 }); await p.evaluate(() => voice.follow(0)); await p.click('#bigStart'); await phase(p, 'sing'); await p.waitForFunction(() => T.S.current === 3); await away(p, 1500);
+  assert.deepStrictEqual(await p.evaluate(() => [T.S.paused, T.S.current, voice.live]), [true, 3, 0]); await p.evaluate(() => comeBack()); await wait(200); await p.click('#pauseBtn'); await p.waitForSelector('#finalModal.open', { timeout: 20000 }); assert.strictEqual(await p.evaluate(() => T.S.results[0].hits), 9); await p.done(); });
+test('background during the count-in after a pause: stays paused', async () => {
+  const p = await open(); await setup(p, { pattern: 'five', bpm: 140, roundsWanted: 1 }); await p.click('#bigStart'); await phase(p, 'sing'); await p.waitForFunction(() => T.S.current === 2); await p.click('#pauseBtn'); await p.click('#pauseBtn'); await wait(700); await away(p, 3000);
+  assert.deepStrictEqual(await p.evaluate(() => [T.S.paused, T.S.counting, T.S.current]), [true, false, 2]); await p.evaluate(() => comeBack()); assert.strictEqual(await p.textContent('#pauseBtn'), '▶ המשך'); await p.evaluate(() => voice.follow(0)); await p.click('#pauseBtn'); await p.waitForSelector('#finalModal.open', { timeout: 20000 }); assert(await p.evaluate(() => T.S.results[0].hits) >= 7); await p.done(); });
+test('background during the first count-in: the first note still gets its full time after coming back', async () => {
+  const p = await open(); await setup(p, { pattern: 'five', bpm: 140, roundsWanted: 1 }); await p.evaluate(() => voice.follow(0)); await p.click('#bigStart'); await p.waitForFunction(() => T.S.counting, null, { timeout: 20000 }); await away(p, 4000); await p.evaluate(() => comeBack()); await wait(200); await p.click('#pauseBtn');
+  await p.waitForFunction(() => !T.S.paused && T.S.running, null, { timeout: 10000 }); near(await p.evaluate(() => T.S.notes[0].start - performance.now()), 0, 80, 'first note starts (ms from now)'); await p.waitForSelector('#finalModal.open', { timeout: 20000 }); assert.strictEqual(await p.evaluate(() => T.S.results[0].hits), 9); await p.done(); });
+test('background while the piano is loading: nothing starts behind the back', async () => {
+  const p = await open({ noPiano: true }); await p.click('#bigStart'); await wait(400); await away(p, 3500); assert.strictEqual(await p.evaluate(() => T.S.running), false); await p.evaluate(() => comeBack()); await p.click('#startBtn'); await wait(500); assert.deepStrictEqual(await p.evaluate(() => [T.S.running, T.mic]), [true, true]); await p.done(); });
+
+/* ---------- screens ---------- */
+for (const size of Object.keys(SIZES)) test(`screens (${size}): no errors, no sideways scroll, nothing cut`, async () => {
+  const p = await open({ size, ls: { 'wu-voice': '' } }); const ok = async n => { const r = await p.evaluate(() => { const w = innerWidth, out = [...document.querySelectorAll('button')].filter(b => b.offsetParent && !b.closest('#sheet:not(.open)') && getComputedStyle(b).visibility !== 'hidden').filter(b => { const r = b.getBoundingClientRect(); return r.left < -1 || r.right > w + 1; }).map(b => b.id || b.textContent); return [document.documentElement.scrollWidth <= w, out]; }); assert.deepStrictEqual(r, [true, []], n); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${size}-${n}.png` }); };
+  await wait(500); await ok('welcome'); await p.click('#boysGrid [data-id=tenor]'); await wait(700); await ok('home'); await p.click('#sheetHandle'); await wait(500); await ok('sheet'); await p.click('.pattern-btn[data-id=five]'); await p.click('#sheetClose'); await wait(500);
+  await p.click('#settingsBtn'); await wait(400); await ok('settings'); await p.click('#settingsClose'); await p.click('#historyBtn'); await wait(400); await ok('history'); await p.click('#historyClose');
+  await p.evaluate(() => { voice.follow(0); T.S.showNotes = true; }); await setup(p, { bpm: 240, roundsWanted: 2 }); await p.click('#bigStart'); await phase(p, 'sing'); await wait(700); await ok('workout'); await p.waitForSelector('#finalModal.open', { timeout: 30000 }); await wait(500); await ok('final'); await p.click('#finalClose'); await p.click('#quickBtn'); await wait(300); await p.click('#resetBtn'); await wait(400); await ok('home-plan');
+  assert.deepStrictEqual(p.errors, []); await p.done(); });
+
+(async () => {
+  const list = tests.filter(([n]) => !process.argv[2] || n.includes(process.argv[2])), fails = []; let i = 0;
+  await Promise.all(Array.from({ length: +process.env.JOBS || (process.env.SIZE === 'desktop' ? 1 : 3) }, async () => { while (i < list.length){ const [n, fn] = list[i++];
+    try { await fn(); console.log('ok   ' + n); } catch (e){ fails.push(n); console.log('FAIL ' + n + '\n       ' + String(e.message).split('\n').slice(0, 9).join('\n       ')); } } }));
+  await close(); console.log(`\n${list.length - fails.length}/${list.length} passed`); process.exit(fails.length ? 1 : 0);
+})();
