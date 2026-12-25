@@ -1,7 +1,7 @@
-// WarmingUp service worker — v1.0.21
+// WarmingUp service worker — v1.0.22
 // The page comes from the network first, so a new version shows up the next time the app is opened online.
 // The bundled libraries, piano samples and fonts are kept after the first use, so the warm-up works without reception.
-const VERSION = 'wu-1.0.21';
+const VERSION = 'wu-1.0.22';
 const CORE = ['./', './index.html', './lib/tone.js', './lib/tailwind.css', './lib/pitchy.js'];
 const KEEP = /^https:\/\/(tonejs\.github\.io\/audio\/salamander\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });

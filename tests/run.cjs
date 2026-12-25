@@ -76,6 +76,24 @@ test('exercise: 80 cents off is a miss also next to a semitone, a late singer in
   for (const [cents, late, pattern, mode, min, max] of [[80, 0, 'five', 'major', 0, 0], [80, 0, 'down5', 'major', 0, 0], [80, 150, 'five', 'major', 0, 0], [-80, 0, 'five', 'minor', 0, 0], [0, 180, 'five', 'major', 9, 9], [0, 180, 'down5', 'major', 5, 5]]){
     const p = await open(); await setup(p, { pattern, mode, bpm: 120, roundsWanted: 1, tol: 50 }); await p.evaluate(([c, l]) => voice.follow(c, l), [cents, late]); await p.click('#bigStart'); await p.waitForSelector('#finalModal.open', { timeout: 30000 });
     const h = await p.evaluate(() => T.S.results[0].hits); assert(h >= min && h <= max, `${cents}c, ${late} ms late, ${pattern} ${mode}: ${h} hits`); await p.done(); } });
+for (const [cents, late, pattern, bpm, min, max] of [[0, 250, 'arp2', 140, 12, 13], [0, 0, 'arp2', 140, 12, 13], [20, 120, 'melody', 140, 18, 20], [80, 250, 'five', 140, 0, 0], [80, 120, 'melody', 140, 0, 1], [-85, 250, 'five', 120, 0, 0]])
+  test(`timing: ${cents} cents off, ${late} ms late, ${pattern} at ${bpm} → ${min}–${max} hits`, async () => {
+    const p = await open(); await setup(p, { pattern, bpm, roundsWanted: 1, tol: 50 }); await p.evaluate(([c, l]) => voice.follow(c, l), [cents, late]); await p.click('#bigStart'); await p.waitForSelector('#finalModal.open', { timeout: 40000 });
+    const r = await p.evaluate(() => [T.S.results[0].hits, T.S.delay, T.S.results[0].misses.map(m => Math.round(m.dev))]); assert(r[0] >= min && r[0] <= max, JSON.stringify(r)); await p.done(); });
+test('timing: 1,000+ simulated singers — uneven timing, unsteady pitch, any delay, every pattern and tempo', async () => {
+  const p = await open(); const r = await p.evaluate(async () => {
+    await T.openMicForTest(); const S = T.S; let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, sum = {}; S.tol = 50; let slow = 0, runs = 0; const low = [];
+    for (const pat of T.PATTERNS) for (const bpm of [90, 120, 140]) for (const mode of ['major', 'minor']) for (const cents of [0, 20, 80, -80]) for (const late of [0, 120, 240, 360, 450]){
+      Object.assign(S, { pattern: pat.id, mode, bpm, root: 50, delay: 120 }); T.buildRound(50); const bm = 60000 / bpm; let t = 0; S.notes.forEach(n => { n.t0 = t; n.len = n.dur * bm; t += n.len + (n.rest || 0) * bm; n.done = true; });
+      const on = S.notes.map(n => n.t0 + late + (rnd() - .5) * 100); S.heard = [];
+      for (let x = 0, dt; x < t + 520; x += dt){ dt = 14 + rnd() * 8; let k = -1; while (k + 1 < on.length && x >= on[k + 1]) k++; const n = S.notes[k], quiet = !n || x > on[k] + n.len + 60; S.heard.push({ t: x, dt, m: quiet ? null : n.midi + (cents + (rnd() - .5) * 40) / 100 }); }
+      const t1 = performance.now(); T.scoreDone(); slow = Math.max(slow, performance.now() - t1); runs++;
+      const hits = S.notes.filter(n => n.st.result === 'hit').length, k = Math.abs(cents) > 50 ? 'off' : 'in', q = sum[k] ||= [0, 0]; q[0] += hits; q[1] += S.notes.length; if (k === 'in' ? hits < S.notes.length * .8 : hits > Math.max(1, S.notes.length * .15)) low.push([pat.id, bpm, mode, cents, late, hits + '/' + S.notes.length, S.delay].join(' ')); }
+    return { in: sum.in[0] / sum.in[1], off: sum.off[0] / sum.off[1], slow, runs, low }; });
+  console.log('       ', JSON.stringify({ ...r, low: r.low.length }), r.low.slice(0, 12).join(' | ')); assert(r.in > .97 && r.off < .02, 'see the line above'); assert(r.slow < 40, 'scoring took ' + r.slow); await p.done(); });
+test('timing: the wrong notes are the ones marked, for a singer who is late', async () => {
+  const p = await open(); await setup(p, { pattern: 'arp2', bpm: 140, roundsWanted: 1, tol: 50 }); await p.evaluate(() => voice.follow(n => [3, 8].includes(T.S.notes.indexOf(n)) ? 130 : 0, 200)); await p.click('#bigStart'); await p.waitForSelector('#finalModal.open', { timeout: 40000 });
+  assert.deepStrictEqual(await p.evaluate(() => T.S.notes.map((n, i) => n.st.result === 'miss' ? i : -1).filter(i => i >= 0)), [3, 8]); await p.done(); });
 test('hold: letting go in the middle is not a hit, a breath is allowed', async () => {
   for (const [share, want] of [[.4, 0], [.85, 1]]){ const p = await open(); await setup(p, { pattern: 'hold', bpm: 140, roundsWanted: 1 }); await p.evaluate(s => voice.follow(n => performance.now() < n.start + s * (n.end - n.start) ? 0 : null), share); await p.click('#bigStart');
     await p.waitForSelector('#finalModal.open', { timeout: 30000 }); assert.strictEqual(await p.evaluate(() => T.S.results[0].hits), want, `held ${share * 100}%`); await p.done(); } });
@@ -92,7 +110,7 @@ test('hold: a steady long note is a hit and draws a flat line; pausing silences 
   const p = await open(); await meter(p); await setup(p, { pattern: 'hold', bpm: 140, roundsWanted: 1 }); await p.evaluate(() => voice.follow(10)); await p.click('#bigStart'); await phase(p, 'sing'); await wait(700);
   assert(await loud(p) > .01, 'piano audible'); await p.click('#pauseBtn'); await wait(1700); const l = await loud(p); assert(l < .002, 'piano still sounding after pause: ' + l.toFixed(3));
   await p.click('#pauseBtn'); await p.waitForSelector('#finalModal.open', { timeout: 20000 });
-  const r = await p.evaluate(() => [T.S.results[0].hits, T.S.results[0].avgCents, T.S.notes[0].st.inMs]); assert.strictEqual(r[0], 1); near(r[1], 10, 4, 'average distance'); near(r[2], 3428 + 250, 600, 'time in tune'); await p.done(); });
+  const r = await p.evaluate(() => [T.S.results[0].hits, T.S.results[0].avgCents, T.S.notes[0].st.inMs]); assert.strictEqual(r[0], 1); near(r[1], 10, 4, 'average distance'); near(r[2], 3428, 500, 'time in tune'); await p.done(); });
 test('reset: going home silences a long piano note', async () => {
   const p = await open(); await meter(p); await setup(p, { pattern: 'hold', bpm: 90, roundsWanted: 1 }); await p.click('#bigStart'); await phase(p, 'demo'); await p.waitForFunction(() => T.S.current === 0); await wait(400);
   await p.click('#resetBtn'); await wait(1700); const l = await loud(p); assert(l < .002, 'still sounding: ' + l.toFixed(3)); await p.done(); });
@@ -184,11 +202,11 @@ test('background while the piano is loading: nothing starts behind the back', as
   const p = await open({ noPiano: true }); await p.click('#bigStart'); await wait(400); await away(p, 3500); assert.strictEqual(await p.evaluate(() => T.S.running), false); await p.evaluate(() => comeBack()); await p.click('#startBtn'); await wait(500); assert.deepStrictEqual(await p.evaluate(() => [T.S.running, T.mic]), [true, true]); await p.done(); });
 
 /* ---------- screens ---------- */
-test('screens: the workout card is not cut at heights 640–900', async () => {
+test('screens: the workout card is not cut at heights 540–900', async () => {
   for (const [size, w] of [['phone', 390], ['desktop', 1280]]){ const p = await open({ size }); await p.click('#bigStart'); await wait(600); const bad = [];
-    for (const h of [640, 700, 760, 761, 780, 800, 820, 821, 844, 900]) for (const names of [false, true]){ await p.setViewportSize({ width: w, height: h });
+    for (const h of [540, 568, 595, 596, 600, 620, 635, 636, 640, 700, 760, 761, 780, 800, 820, 821, 844, 900]) for (const names of [false, true]){ await p.setViewportSize({ width: w, height: h });
       const room = await p.evaluate(n => { T.S.showNotes = n; document.getElementById('keyBox').style.display = n ? '' : 'none'; T.renderProgress(); const s = document.querySelector('#workoutView > section'); let m = 0;
-        s.querySelectorAll('.progress-block *,#roundRow').forEach(e => { const r = e.getBoundingClientRect(); if (r.height && !e.closest('.prog-outer') && !e.closest('#roundsMenu')) m = Math.max(m, r.bottom); }); return Math.round(s.getBoundingClientRect().bottom - m); }, names); if (room < 8) bad.push(`${w}x${h} ${room}`); }
+        s.querySelectorAll('.progress-block *,#roundRow,.mini-box').forEach(e => { const r = e.getBoundingClientRect(); if (r.height && !e.closest('.prog-outer') && !e.closest('#roundsMenu')) m = Math.max(m, r.bottom); }); return Math.round(s.getBoundingClientRect().bottom - m); }, names); if (room < 8) bad.push(`${w}x${h} ${room}`); }
     assert.deepStrictEqual(bad, []); await p.done(); } });
 for (const size of Object.keys(SIZES)) test(`screens (${size}): no errors, no sideways scroll, nothing cut`, async () => {
   const p = await open({ size, ls: { 'wu-voice': '' } }); const ok = async n => { const r = await p.evaluate(() => { const w = innerWidth, out = [...document.querySelectorAll('button')].filter(b => b.offsetParent && !b.closest('#sheet:not(.open)') && getComputedStyle(b).visibility !== 'hidden').filter(b => { const r = b.getBoundingClientRect(); return r.left < -1 || r.right > w + 1; }).map(b => b.id || b.textContent); return [document.documentElement.scrollWidth <= w, out]; }); assert.deepStrictEqual(r, [true, []], n); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${size}-${n}.png` }); };

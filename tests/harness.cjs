@@ -7,6 +7,7 @@ const SIZES = { phone: { viewport: { width: 390, height: 844 }, isMobile: true, 
 const HOOK = `
 ;window.T = { S, RT, store, keySpell, midiName, pcName, plainName, computeStreak, readHistory, detectPitch, suggestVoices, VOICES, PATTERNS,
   buildRound, renderRound, renderProgress, renderResults, renderStreakBtn, renderIdlePreview, syncControls, startPressed, togglePause, resetExercise, chooseVoice, openRange, finishExercise, applyTheme, keyName, rootOf,
+  scoreDone: typeof scoreDone === 'function' ? scoreDone : null, openMicForTest: () => initMic(),
   get plan(){ return PLAN; }, get mic(){ return !!analyser; }, get pianoReady(){ return pianoReady; } };
 `;
 function wav(sec){                                    // stands in for the online piano samples
