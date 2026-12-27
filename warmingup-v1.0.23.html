@@ -1434,7 +1434,7 @@ function renderHistory(){
   const fmt = t => new Date(t).toLocaleString('he-IL', { day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' });
   $('#historyList').innerHTML = !h.length ? `<div class="text-center text-muted py-5">עדיין אין אימונים</div>`
     : h.map(x => `<div class="hist-row"><div class="hist-pct" style="color:${col(x.pct)}">${x.pct == null ? '—' : x.pct + '%'}</div>
-        <div class="flex-1 min-w-0"><div class="font-bold text-sm">${x.pattern} <span class="text-muted font-semibold" dir="ltr">· ${x.mode === 'major' ? 'Major' : 'Minor'}</span></div>
+        <div class="flex-1 min-w-0"><div class="font-bold text-sm">${x.pattern} <span class="text-muted font-semibold">· ${x.mode === 'major' ? 'Major' : 'Minor'}</span></div>
         <div class="text-xs text-muted"><span>${x.voice}</span> · ${x.rounds}/${x.total} סבבים${x.notes ? ` · ${x.hits}/${x.notes} תווים` : ''}</div>
         <div class="text-xs text-muted" style="opacity:.75">${fmt(x.t)}</div></div></div>`).join('');
 }
