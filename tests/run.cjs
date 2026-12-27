@@ -53,7 +53,7 @@ test('names: first/last root and voice range keep their own names, whatever the 
     S.mode = 'major'; S.root = 54; S.roundsWanted = null; T.renderProgress(); const a = [t('rangeLow'), t('rangeHigh')];
     S.mode = 'major'; S.root = 53; S.roundsWanted = 14; T.renderProgress(); const b = t('progText');
     S.mode = 'minor'; S.root = 63; S.roundsWanted = 11; S.results = Array.from({ length: 11 }, () => ({ key: '', hits: 1, total: 1, pct: 100, misses: [] })); T.finishExercise(); return [a, b, t('finalText')]; });
-  assert.deepStrictEqual(r[0], ['⬇ F3', 'F5 ⬆']); assert(/עד שורש F#4/.test(r[1]), r[1]); assert(/F3 → Eb4/.test(r[2]), r[2]);
+  assert.deepStrictEqual(r[0], ['F3', 'F5']); assert(/עד שורש F#4/.test(r[1]), r[1]); assert(/F3 → Eb4/.test(r[2]), r[2]);
   const q = await p.evaluate(() => { const S = T.S; document.getElementById('finalModal').classList.remove('open'); S.mode = 'minor'; S.voice = T.VOICES.find(v => v.id === 'bass'); S.midStart = true; S.roundsWanted = 10; S.pattern = 'five'; S.root = T.rootOf(9);
     S.results = Array.from({ length: 10 }, () => ({ key: '', hits: 1, total: 1, pct: 100, misses: [] })); T.finishExercise(); return [T.rootOf(0), T.rootOf(9), document.getElementById('finalText').textContent]; });
   assert.deepStrictEqual(q.slice(0, 2), [44, 53]); assert(/G#2 → F3/.test(q[2]), q[2]); await p.done(); });
@@ -171,12 +171,12 @@ test('streak: a warm-up that crosses midnight does not break the streak', async 
   const D = n => { const d = new Date(); d.setDate(d.getDate() + n); return h => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h[0], h[1]).getTime(); };
   const p = await open({ tz: process.env.TZ || 'UTC', ls: { 'wu-history': JSON.stringify([{ t: D(0)([20, 0]), voice: 'טנור', pattern: 'x', mode: 'major', bpm: 90, rounds: 1, total: 1, pct: 90, hits: 1, notes: 1 }]) } });
   await session(p, D(1)([23, 58]), D(2)([0, 2])); assert.strictEqual(await p.evaluate(() => T.computeStreak(T.readHistory())), 3); await session(p, D(3)([20, 0]), D(3)([20, 1])); assert.strictEqual(await p.evaluate(() => T.computeStreak(T.readHistory())), 4);
-  assert.strictEqual(await p.evaluate(() => T.readHistory().length), 3); assert((await p.textContent('#historyBtn')).includes('🔥4')); await p.done(); });
+  assert.strictEqual(await p.evaluate(() => T.readHistory().length), 3); assert((await p.textContent('#historyBtn')).includes('רצף 4')); await p.done(); });
 const three = () => JSON.stringify([0, 1, 2].map(k => ({ t: Date.now() - k * 864e5, voice: 'טנור', pattern: 'x', mode: 'major', bpm: 90, rounds: 1, total: 1, pct: 90, hits: 1, notes: 1 })));
 test('streak: the home button is refreshed when the app comes back on another day', async () => {
-  const p = await open({ ls: { 'wu-history': three() } }); assert((await p.textContent('#historyBtn')).includes('🔥3')); await p.evaluate(() => { leave(); dayShift = 3 * 864e5; comeBack(); }); assert(!(await p.textContent('#historyBtn')).includes('🔥'), await p.textContent('#historyBtn')); await p.done(); });
+  const p = await open({ ls: { 'wu-history': three() } }); assert((await p.textContent('#historyBtn')).includes('רצף 3')); await p.evaluate(() => { leave(); dayShift = 3 * 864e5; comeBack(); }); assert(!(await p.textContent('#historyBtn')).includes('רצף'), await p.textContent('#historyBtn')); await p.done(); });
 test('streak: clearing the history clears the home button', async () => {
-  const p = await open({ ls: { 'wu-history': three() } }); await p.click('#historyBtn'); await p.click('#historyClear'); await p.click('#historyClear'); assert.strictEqual(await p.evaluate(() => T.readHistory().length), 0); assert(!(await p.textContent('#historyBtn')).includes('🔥'), await p.textContent('#historyBtn')); await p.done(); });
+  const p = await open({ ls: { 'wu-history': three() } }); await p.click('#historyBtn'); await p.click('#historyClear'); await p.click('#historyClear'); assert.strictEqual(await p.evaluate(() => T.readHistory().length), 0); assert(!(await p.textContent('#historyBtn')).includes('רצף'), await p.textContent('#historyBtn')); await p.done(); });
 
 /* ---------- microphone refused ---------- */
 test('mic refused: the exercise plays to the end unscored, range test explains, allowing later works', async () => {
@@ -194,7 +194,7 @@ test('background while singing: pauses, mic off, resumes from the same place and
   assert.deepStrictEqual(await p.evaluate(() => [T.S.paused, T.S.current, voice.live]), [true, 3, 0]); await p.evaluate(() => comeBack()); await wait(200); await p.click('#pauseBtn'); await p.waitForSelector('#finalModal.open', { timeout: 20000 }); assert.strictEqual(await p.evaluate(() => T.S.results[0].hits), 9); await p.done(); });
 test('background during the count-in after a pause: stays paused', async () => {
   const p = await open(); await setup(p, { pattern: 'five', bpm: 140, roundsWanted: 1 }); await p.click('#bigStart'); await phase(p, 'sing'); await p.waitForFunction(() => T.S.current === 2); await p.click('#pauseBtn'); await p.click('#pauseBtn'); await wait(700); await away(p, 3000);
-  assert.deepStrictEqual(await p.evaluate(() => [T.S.paused, T.S.counting, T.S.current]), [true, false, 2]); await p.evaluate(() => comeBack()); assert.strictEqual(await p.textContent('#pauseBtn'), '▶ המשך'); await p.evaluate(() => voice.follow(0)); await p.click('#pauseBtn'); await p.waitForSelector('#finalModal.open', { timeout: 20000 }); assert(await p.evaluate(() => T.S.results[0].hits) >= 7); await p.done(); });
+  assert.deepStrictEqual(await p.evaluate(() => [T.S.paused, T.S.counting, T.S.current]), [true, false, 2]); await p.evaluate(() => comeBack()); assert.strictEqual(await p.textContent('#pauseBtn'), 'המשך'); await p.evaluate(() => voice.follow(0)); await p.click('#pauseBtn'); await p.waitForSelector('#finalModal.open', { timeout: 20000 }); assert(await p.evaluate(() => T.S.results[0].hits) >= 7); await p.done(); });
 test('background during the first count-in: the first note still gets its full time after coming back', async () => {
   const p = await open(); await setup(p, { pattern: 'five', bpm: 140, roundsWanted: 1 }); await p.evaluate(() => voice.follow(0)); await p.click('#bigStart'); await p.waitForFunction(() => T.S.counting, null, { timeout: 20000 }); await away(p, 4000); await p.evaluate(() => comeBack()); await wait(200); await p.click('#pauseBtn');
   await p.waitForFunction(() => !T.S.paused && T.S.running, null, { timeout: 10000 }); near(await p.evaluate(() => T.S.notes[0].start - performance.now()), 0, 80, 'first note starts (ms from now)'); await p.waitForSelector('#finalModal.open', { timeout: 20000 }); assert.strictEqual(await p.evaluate(() => T.S.results[0].hits), 9); await p.done(); });
@@ -208,6 +208,54 @@ test('screens: the workout card is not cut at heights 540–900', async () => {
       const room = await p.evaluate(n => { T.S.showNotes = n; document.getElementById('keyBox').style.display = n ? '' : 'none'; T.renderProgress(); const s = document.querySelector('#workoutView > section'); let m = 0;
         s.querySelectorAll('.progress-block *,#roundRow,.mini-box').forEach(e => { const r = e.getBoundingClientRect(); if (r.height && !e.closest('.prog-outer') && !e.closest('#roundsMenu')) m = Math.max(m, r.bottom); }); return Math.round(s.getBoundingClientRect().bottom - m); }, names); if (room < 8) bad.push(`${w}x${h} ${room}`); }
     assert.deepStrictEqual(bad, []); await p.done(); } });
+/* ---------- design rules ---------- */
+// every screen of the app, one after the other; fn(name) runs on each
+const tour = async (p, fn) => {
+  await fn('home'); await p.click('#sheetHandle'); await wait(450); await fn('sheet'); await p.click('#sheetClose'); await wait(450);
+  await p.click('#settingsBtn'); await p.click('#tolHelpBtn'); await p.click('#voiceDdBtn'); await wait(300); await fn('settings'); await p.click('#settingsModal .range-open'); await wait(300); await fn('range'); await p.click('#rangeClose'); await p.click('#settingsClose');
+  await p.evaluate(() => voice.follow(n => T.S.notes.indexOf(n) % 3 ? 5 : 90)); await setup(p, { bpm: 240, pattern: 'five', roundsWanted: 2 }); await p.click('#bigStart'); await phase(p, 'sing'); await wait(600); await fn('workout');
+  await p.waitForSelector('#finalModal.open', { timeout: 30000 }); await p.click('#missWrap summary'); await wait(400); await fn('final'); await p.click('#finalClose'); await p.mouse.move(2, 2);
+  await p.click('#historyBtn'); await wait(300); await fn('history'); await p.click('#historyClose'); await p.click('#quickBtn'); await wait(200); await p.click('#resetBtn'); await wait(2700); await fn('plan'); };
+test('design: no emoji and no gradient decoration in the app', async () => {
+  const src = require('fs').readFileSync(process.env.INDEX || require('path').join(__dirname, '..', 'index.html'), 'utf8').replace(/g\.fillText\('🎤'.*\n/, '');   // the installed app icon
+  assert.deepStrictEqual([...new Set(src.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{2607}\u{2614}-\u{2615}\u{2699}\u{26A0}\u{26A1}\u{2700}-\u{27BF}\u{2B00}-\u{2BFF}\u{23E9}-\u{23FA}\u{25B6}]/gu) || [])], []);
+  const grads = src.split('\n').filter(l => /(linear|radial)-gradient\(/.test(l) && !/\.track::before/.test(l)); assert.deepStrictEqual(grads, [], 'only the staff lines of the track'); });
+test('design: text contrast is readable in all three themes', async () => {
+  for (const theme of ['sunset', 'candy', 'studio']){ const p = await open({ ls: { 'wu-theme2': theme } }); const bad = new Set();
+    await tour(p, async n => { for (const x of await p.evaluate(() => { const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); c.canvas.width = c.canvas.height = 1;
+        const rgba = v => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; }, mix = (top, under) => under.map((u, i) => i < 3 ? top[i] * top[3] + u * (1 - top[3]) : 1);
+        const lum = a => a.slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0), out = [];
+        const top = document.querySelector('.modal.open') || (document.querySelector('#sheet.open')) || document.body;
+        for (const e of top.querySelectorAll('*')){ if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if (!r.width || !r.height || cs.visibility === 'hidden' || e.closest('[disabled],#toast,.countdown,script,style')) continue;
+          const chain = []; for (let x = e; x; x = x.parentElement) chain.unshift(x); let bg = rgba(getComputedStyle(document.body).backgroundColor), op = 1; for (const x of chain){ const s = getComputedStyle(x); op *= +s.opacity; bg = mix(rgba(s.backgroundColor), bg); } if (op < .9) continue;
+          const fg = mix(rgba(cs.color), bg), a = lum(fg), b = lum(bg), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), big = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.6 && +cs.fontWeight >= 700);
+          if (k < (big ? 3 : 4.5)) out.push(`${e.id || e.className || e.tagName} "${e.textContent.trim().slice(0, 14)}" ${k.toFixed(1)}`); }
+        return out; })) bad.add(`${n}: ${x}`); });
+    assert.deepStrictEqual([...bad], [], theme); await p.done(); } });
+test('design: every control can be touched on a 44px area', async () => {
+  const p = await open(); const bad = new Set();
+  await tour(p, async n => { for (const x of await p.evaluate(() => [...(document.querySelector('.modal.open') || document.querySelector('#sheet.open') || document.body).querySelectorAll('button,summary,label.toggle')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.disabled && !e.closest('[inert]')).map(e => {
+      const r = e.getBoundingClientRect(), b = getComputedStyle(e, '::before'), x = b.position === 'absolute' ? Math.min(0, parseFloat(b.left) || 0) : 0; return [e.id || e.textContent.trim().slice(0, 14), Math.round(r.width - 2 * x), Math.round(r.height - 2 * x)]; }).filter(([, w, h]) => w < 44 || h < 44).map(a => a.join(' ')))) bad.add(`${n}: ${x}`); });
+  assert.deepStrictEqual([...bad], []); await p.done(); });
+test('design: first run is its own screen, one popup at a time, the home-screen offer waits for a finished warm-up', async () => {
+  const p = await open({ ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', ls: { 'wu-voice': '', 'wu-a2hs-hide': '0' } });
+  const count = () => p.evaluate(() => document.querySelectorAll('.modal.open').length);
+  assert.deepStrictEqual([await count(), await p.isVisible('#welcomeModal'), await p.evaluate(() => document.getElementById('appRoot').inert)], [0, true, true]);
+  await p.click('#welcomeModal .range-open'); assert.strictEqual(await count(), 1); await p.click('#rangeClose'); assert.deepStrictEqual([await count(), await p.isVisible('#welcomeModal')], [0, true]);
+  await p.click('#boysGrid [data-id=tenor]'); await wait(1800); assert.deepStrictEqual([await count(), await p.isVisible('#welcomeModal'), await p.evaluate(() => document.getElementById('appRoot').inert)], [0, false, false]);
+  await p.click('#settingsBtn'); await p.click('#settingsModal .range-open'); assert.strictEqual(await count(), 1); await p.click('#rangeClose'); assert.deepStrictEqual([await count(), await p.isVisible('#settingsModal')], [1, true]); await p.click('#settingsClose');
+  await setup(p, { bpm: 240, pattern: 'down5', roundsWanted: 1 }); await p.click('#bigStart'); await p.waitForSelector('#finalModal.open', { timeout: 20000 }); assert.deepStrictEqual([await count(), await p.locator('#toast.show').count()], [1, 0]);
+  await p.click('#finalClose'); await p.waitForSelector('#a2hsModal.open', { timeout: 4000 }); assert.strictEqual(await count(), 1); await p.done(); });
+test('design: nothing moves while loading or between the states of a workout', async () => {
+  for (const names of [false, true]){ const p = await open(); await setup(p, { showNotes: names, bpm: 200, pattern: 'five', roundsWanted: 2 });
+    await p.evaluate(on => { document.getElementById('keyBox').style.display = on ? '' : 'none'; T.renderProgress(); }, names);
+    const box = ids => p.evaluate(ids => ids.map(i => { const r = document.querySelector(i).getBoundingClientRect(); return [i, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }), ids);
+    const HOME = ['#settingsBtn', '#appHeader h1', '#bigStart', '#quickBtn'], a = await box(HOME);
+    await p.evaluate(() => { for (const [i, t] of [['#pianoBadge', 'פסנתר סינתטי'], ['#micBadge', 'אין גישה למיקרופון']]){ const e = document.querySelector(i); e.textContent = t; e.hidden = false; } }); assert.deepStrictEqual(await box(HOME), a, 'status text');
+    await p.evaluate(() => { for (const i of ['#pianoBadge', '#micBadge']) document.querySelector(i).hidden = true; voice.follow(0); });
+    await p.evaluate(() => { window.seen = new Set(); const f = () => { requestAnimationFrame(f); if (document.body.classList.contains('in-workout') && !document.querySelector('.modal.open')) for (const i of ['#appHeader h1', '#resetBtn', '#track', '#roundRow']){ const r = document.querySelector(i).getBoundingClientRect(); seen.add([i, Math.round(r.y), Math.round(r.height)].join(' ')); } }; f(); });
+    await p.click('#bigStart'); await phase(p, 'sing'); await wait(500); await p.click('#pauseBtn'); await wait(300); await p.click('#pauseBtn'); await p.waitForSelector('#finalModal.open', { timeout: 40000 });
+    const seen = await p.evaluate(() => [...window.seen].sort()); assert.strictEqual(seen.length, 4, `names ${names}: ${seen.join(' | ')}`); await p.done(); } });
 for (const size of Object.keys(SIZES)) test(`screens (${size}): no errors, no sideways scroll, nothing cut`, async () => {
   const p = await open({ size, ls: { 'wu-voice': '' } }); const ok = async n => { const r = await p.evaluate(() => { const w = innerWidth, out = [...document.querySelectorAll('button')].filter(b => b.offsetParent && !b.closest('#sheet:not(.open)') && getComputedStyle(b).visibility !== 'hidden').filter(b => { const r = b.getBoundingClientRect(); return r.left < -1 || r.right > w + 1; }).map(b => b.id || b.textContent); return [document.documentElement.scrollWidth <= w, out]; }); assert.deepStrictEqual(r, [true, []], n); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${size}-${n}.png` }); };
   await wait(500); await ok('welcome'); await p.click('#boysGrid [data-id=tenor]'); await wait(700); await ok('home'); await p.click('#sheetHandle'); await wait(500); await ok('sheet'); await p.click('.pattern-btn[data-id=five]'); await p.click('#sheetClose'); await wait(500);

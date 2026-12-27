@@ -10,6 +10,7 @@ Hebrew (RTL) vocal warm-up app. All of the app is in `index.html`; no framework.
 - Note names follow the circle of fifths (Gb in Ebm, not F#). In a scale: `midiName`/`keySpell`. The root of another scale: `rootName`. No scale (range, voice limits): `plainName`.
 - Scoring: `S.heard` keeps the round's pitch on the score's timeline, `measureDelay` finds the singer + device delay, `scoreNote` scores each note on its own shifted window. After changing it run `node tests/run.cjs timing:`.
 - Keep the credit in the settings screen.
+- Design: per theme one background, one surface, one accent (green/red only for feedback). No emoji, gradients, glows or borders around buttons; symbols are inline SVG with class `ico`. At most one `.modal.open`. `node tests/run.cjs design:` checks this.
 
 ## Tests
 - `node tests/run.cjs [filter]` at 390 px, `SIZE=desktop node tests/run.cjs` at 1280 px (one at a time; parallel runs drop frames and fail falsely).

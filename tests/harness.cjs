@@ -63,7 +63,7 @@ let browser, srv, starting, launching;   // shared, also when several tests open
 async function open(opt = {}){
   srv = await (starting ||= serve());
   browser = await (launching ||= chromium.launch({ args: ['--autoplay-policy=' + 'user-gesture-required'] }));
-  const ctx = await browser.newContext({ ...SIZES[opt.size || process.env.SIZE || 'phone'], serviceWorkers: 'block', timezoneId: opt.tz || 'Asia/Jerusalem' });
+  const ctx = await browser.newContext({ ...SIZES[opt.size || process.env.SIZE || 'phone'], serviceWorkers: 'block', ...(opt.ua ? { userAgent: opt.ua } : {}), timezoneId: opt.tz || 'Asia/Jerusalem' });
   const page = await ctx.newPage(); page.errors = [];
   page.on('pageerror', e => page.errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource/.test(m.text())) page.errors.push(m.text()); });
